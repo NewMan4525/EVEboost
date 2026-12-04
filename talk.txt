@@ -1,0 +1,31 @@
+A. пользователь кликает по иконке на рабочкм столе (она только для запуска)
+- запускается программа (фоновые процессы и висит в трее)
+B. пользователь кликает по иконке в трее
+- открывается окно программы (index.html)
+- при закрытии индекс программа продолжает работать
+- в индекс будет пункт завершить программу
+C. пользователь кликает по иконке в трее правой клавишей мыши
+- появляется меню:
+1 - открыть меню настроек
+2 - завершить работу программы 
+
+
+приложение будет росто скачиваться и все
+пользователь кликает по самому приложению
+
+ https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-3772124-jsonl.zip
+
+
+
+работаем в backend/fileProcesses
+1. напиши модуль downloader.js для скачивания файлов по адресу в интернете и возвращает отметку о выполненой работе:
+   const download = downloader(pathToDownload, enternetAddresToloadFile);
+   console.log(download) //true (или false)
+
+1. напиши модуль unzipper.js для распаковки архива:
+    const unzip = unzipper(pathToTargetFile, pathToUnzipFile)
+    console.log(unzip) //true (или false)
+    
+1. напиши модуль deleter.js для удаления файлов:
+    const delete = deleter(pathToTargetFile)
+    console.log(delete) //true (или false)
