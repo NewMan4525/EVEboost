@@ -1,33 +1,47 @@
+// ./src/common/firstRunCheck.js
+import fs from 'node:fs';
+import path from 'node:path';
 import { app } from 'electron';
-import fs from 'fs';
-import path from 'path';
+import { FIRST_RUN_FILE_NAME } from './constants.js';
 
-export const firstRunCheck = () => {
-    // Получаем системный путь: C:\Users\<Имя>\AppData\Roaming\<ИмяПроекта>
-    const userDataPath = app.getPath('userData');
-    const flagFilePath = path.join(userDataPath, 'first_run.json');
+/**
+ * Проверяет, является ли текущий запуск приложения первым.
+ * При первом запуске создает маркерный файл в директории userData.
+ *
+ * @returns {boolean} true при первом запуске, false при повторном или ошибке.
+ */
+export function firstRunCheck() {
+    try {
+        const userDataPath = app.getPath('userData');
+        const flagFilePath = path.join(userDataPath, FIRST_RUN_FILE_NAME);
 
-    // Если файла нет — это первый запуск
-    if (!fs.existsSync(flagFilePath)) {
-        // На всякий случай убеждаемся, что сама папка userData существует
-        if (!fs.existsSync(userDataPath)) {
-            fs.mkdirSync(userDataPath, { recursive: true });
+        if (fs.existsSync(flagFilePath)) {
+            console.info('[firstRunCheck] Повторный запуск программы');
+            return false;
         }
 
-        // Записываем файл с датой первого запуска (или начальными данными)
+        fs.mkdirSync(userDataPath, { recursive: true });
+
         const initData = {
             firstRunDate: new Date().toISOString(),
         };
+
         fs.writeFileSync(
             flagFilePath,
             JSON.stringify(initData, null, 2),
             'utf-8',
         );
 
-        console.log('Первый запуск программы! Создан файл:', flagFilePath);
+        console.info(
+            '[firstRunCheck] Первый запуск программы. Создан файл:',
+            flagFilePath,
+        );
         return true;
+    } catch (error) {
+        console.error(
+            '[firstRunCheck] Ошибка проверки первого запуска:',
+            error.message,
+        );
+        return false;
     }
-
-    console.log('Повторный запуск программы.');
-    return false;
-};
+}

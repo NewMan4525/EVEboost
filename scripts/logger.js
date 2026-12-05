@@ -1,6 +1,13 @@
 // ./scripts/logger.js
 import fs from 'node:fs';
-import { appendFile, mkdir, rename, stat, writeFile } from 'node:fs/promises';
+import {
+    appendFile,
+    mkdir,
+    rename,
+    rm,
+    stat,
+    writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,6 +96,7 @@ export function createLogger(options = {}) {
 
             const { size } = fs.statSync(logPath);
             if (size > maxBytes) {
+                fs.rmSync(backupPath, { force: true });
                 fs.renameSync(logPath, backupPath);
                 fs.writeFileSync(
                     logPath,
@@ -113,6 +121,7 @@ export function createLogger(options = {}) {
 
                 const { size } = await stat(logPath);
                 if (size > maxBytes) {
+                    await rm(backupPath, { force: true });
                     await rename(logPath, backupPath);
                     await writeFile(
                         logPath,
@@ -136,7 +145,6 @@ export function createLogger(options = {}) {
             }
         }
 
-        // Умная склейка аргументов через ' - '
         const rawMessage = cleanArgs.reduce((acc, curr, idx) => {
             if (idx === 0) return curr;
             if (acc.endsWith(' ') || curr.startsWith(' ')) {
@@ -168,8 +176,9 @@ export function createLogger(options = {}) {
 
     logger.line = (char = '=', sync = false) => {
         const rawLine = char.repeat(60);
-        if (consoleOutput)
+        if (consoleOutput) {
             console.log(`${COLORS.gray}${rawLine}${COLORS.reset}`);
+        }
 
         if (sync) {
             writeSyncRaw(`${rawLine}\n`);

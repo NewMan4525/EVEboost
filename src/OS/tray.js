@@ -1,37 +1,56 @@
+// ./src/OS/tray.js
+import path from 'node:path';
 import { app, Tray, Menu, nativeImage } from 'electron';
-import path from 'path';
 import appIconPath from '../assets/icon.ico';
+import { APP_NAME } from '../common/constants.js';
 import { createMainWindow } from './window.js';
 
 let tray = null;
 
-export const initTray = () => {
-    if (tray) return tray;
+/**
+ * Инициализирует иконку и контекстное меню приложения в системном трее.
+ *
+ * @returns {Tray|null} Экземпляр Tray или null при ошибке.
+ */
+export function initTray() {
+    if (tray && !tray.isDestroyed()) {
+        return tray;
+    }
 
-    const icon = nativeImage.createFromPath(
-        path.resolve(__dirname, appIconPath),
-    );
-    tray = new Tray(icon);
-    tray.setToolTip('EVEboost');
+    try {
+        const resolvedIconPath = path.resolve(__dirname, appIconPath);
+        const icon = nativeImage.createFromPath(resolvedIconPath);
 
-    // Левый клик по иконке -> открыть главное окно
-    tray.on('click', () => {
-        createMainWindow(false);
-    });
+        if (icon.isEmpty()) {
+            console.error(
+                `[tray] Не удалось загрузить иконку трея по пути: ${resolvedIconPath}`,
+            );
+        }
 
-    // Правый клик по иконке -> контекстное меню
-    const contextMenu = Menu.buildFromTemplate([
-        {
-            label: 'Открыть меню настроек',
-            click: () => createMainWindow(true),
-        },
-        { type: 'separator' },
-        {
-            label: 'Завершить работу программы',
-            click: () => app.quit(),
-        },
-    ]);
+        tray = new Tray(icon);
+        tray.setToolTip(APP_NAME);
 
-    tray.setContextMenu(contextMenu);
-    return tray;
-};
+        tray.on('click', () => {
+            createMainWindow(false);
+        });
+
+        const contextMenu = Menu.buildFromTemplate([
+            {
+                label: 'Открыть меню настроек',
+                click: () => createMainWindow(true),
+            },
+            { type: 'separator' },
+            {
+                label: 'Завершить работу программы',
+                click: () => app.quit(),
+            },
+        ]);
+
+        tray.setContextMenu(contextMenu);
+        return tray;
+    } catch (error) {
+        console.error('[tray] Ошибка инициализации трея:', error.message);
+        tray = null;
+        return null;
+    }
+}

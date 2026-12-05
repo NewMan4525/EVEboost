@@ -1,7 +1,8 @@
 // ./scripts/folderWatcher.js
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function findProjectRoot(startUrl) {
     let dir = path.dirname(fileURLToPath(startUrl));
@@ -14,11 +15,15 @@ function findProjectRoot(startUrl) {
 
 const ROOT_DIR = findProjectRoot(import.meta.url);
 
-// ==========================================
-// НАСТРОЙКИ И КОНСТАНТЫ
-// ==========================================
-const TARGET_DIR =
-    'C:\\Users\\User\\AppData\\Local\\CCP\\EVE\\c_ccp_eve_tq_tranquility\\cache';
+const TARGET_DIR = path.join(
+    os.homedir(),
+    'AppData',
+    'Local',
+    'CCP',
+    'EVE',
+    'c_ccp_eve_tq_tranquility',
+    'cache',
+);
 const targetFolderName = path.basename(TARGET_DIR);
 
 const BACKUP_DIR = path.join(ROOT_DIR, 'logs', `${targetFolderName}LogCopy`);
@@ -36,7 +41,11 @@ function getTimestamp() {
 
 function writeLog(message) {
     const line = `${getTimestamp()} ${message}\n`;
-    fs.appendFileSync(LOG_FILE, line, 'utf-8');
+    try {
+        fs.appendFileSync(LOG_FILE, line, 'utf-8');
+    } catch (error) {
+        console.error('[folderWatcher] Ошибка записи лога:', error.message);
+    }
     console.log(line.trim());
 }
 
@@ -53,7 +62,9 @@ function backupFile(relPath) {
             fs.mkdirSync(path.dirname(dest), { recursive: true });
             fs.copyFileSync(src, dest);
         }
-    } catch {}
+    } catch {
+        // Игнорируем временную блокировку файла клиентом игры
+    }
 }
 
 function backupFolder(relPath) {
@@ -102,82 +113,110 @@ function scanDirectory(currentDir, baseDir = TARGET_DIR) {
 
 function init() {
     if (!fs.existsSync(TARGET_DIR)) {
-        console.error(`Ошибка: Целевая папка не найдена -> ${TARGET_DIR}`);
+        console.error(
+            `[folderWatcher] Целевая папка не найдена -> ${TARGET_DIR}`,
+        );
         process.exit(1);
     }
 
-    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
-    if (!fs.existsSync(LOG_FILE)) {
-        fs.writeFileSync(LOG_FILE, '', 'utf-8');
-    }
-
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
-
-    const initialScan = scanDirectory(TARGET_DIR);
-    for (const [relPath, info] of initialScan) {
-        state.set(relPath, info);
-        if (info.isDirectory) {
-            backupFolder(relPath);
-        } else {
-            backupFile(relPath);
+    try {
+        fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+        if (!fs.existsSync(LOG_FILE)) {
+            fs.writeFileSync(LOG_FILE, '', 'utf-8');
         }
-    }
 
-    console.log(`Отслеживание запущено: ${TARGET_DIR}`);
-    console.log(`Копия сохраняется в: ${BACKUP_DIR}`);
-    console.log(`Логи пишутся в: ${LOG_FILE}`);
+        fs.mkdirSync(BACKUP_DIR, { recursive: true });
+
+        const initialScan = scanDirectory(TARGET_DIR);
+        for (const [relPath, info] of initialScan) {
+            state.set(relPath, info);
+            if (info.isDirectory) {
+                backupFolder(relPath);
+            } else {
+                backupFile(relPath);
+            }
+        }
+
+        console.log(`[folderWatcher] Отслеживание запущено: ${TARGET_DIR}`);
+        console.log(`[folderWatcher] Копия сохраняется в: ${BACKUP_DIR}`);
+        console.log(`[folderWatcher] Логи пишутся в: ${LOG_FILE}`);
+    } catch (error) {
+        console.error('[folderWatcher] Ошибка инициализации:', error.message);
+        process.exit(1);
+    }
 }
 
 function checkChanges() {
-    const currentScan = scanDirectory(TARGET_DIR);
+    try {
+        const currentScan = scanDirectory(TARGET_DIR);
 
-    for (const [relPath, info] of currentScan) {
-        const oldInfo = state.get(relPath);
-        const formattedPath = formatLogPath(relPath);
+        for (const [relPath, info] of currentScan) {
+            const oldInfo = state.get(relPath);
+            const formattedPath = formatLogPath(relPath);
 
-        if (!oldInfo) {
-            state.set(relPath, info);
-            if (info.isDirectory) {
-                writeLog(`spawn folder ${formattedPath}`);
-                backupFolder(relPath);
-            } else {
-                writeLog(`spawn file ${formattedPath}`);
+            if (!oldInfo) {
+                state.set(relPath, info);
+                if (info.isDirectory) {
+                    writeLog(`spawn folder ${formattedPath}`);
+                    backupFolder(relPath);
+                } else {
+                    writeLog(`spawn file ${formattedPath}`);
+                    backupFile(relPath);
+                }
+            } else if (!info.isDirectory && info.mtimeMs !== oldInfo.mtimeMs) {
+                state.set(relPath, info);
+                writeLog(`change file ${formattedPath}`);
                 backupFile(relPath);
             }
-        } else if (!info.isDirectory && info.mtimeMs !== oldInfo.mtimeMs) {
-            state.set(relPath, info);
-            writeLog(`change file ${formattedPath}`);
-            backupFile(relPath);
         }
-    }
 
-    const deletedPaths = [];
-    for (const [relPath, oldInfo] of state) {
-        if (!currentScan.has(relPath)) {
-            deletedPaths.push({ relPath, isDirectory: oldInfo.isDirectory });
+        const deletedPaths = [];
+        for (const [relPath, oldInfo] of state) {
+            if (!currentScan.has(relPath)) {
+                deletedPaths.push({
+                    relPath,
+                    isDirectory: oldInfo.isDirectory,
+                });
+            }
         }
-    }
 
-    deletedPaths.sort((a, b) => b.relPath.length - a.relPath.length);
+        deletedPaths.sort((a, b) => b.relPath.length - a.relPath.length);
 
-    for (const { relPath, isDirectory } of deletedPaths) {
-        state.delete(relPath);
-        const formattedPath = formatLogPath(relPath);
+        for (const { relPath, isDirectory } of deletedPaths) {
+            state.delete(relPath);
+            const formattedPath = formatLogPath(relPath);
 
-        if (isDirectory) {
-            writeLog(`remove folder ${formattedPath}`);
-        } else {
-            writeLog(`remove file ${formattedPath}`);
+            if (isDirectory) {
+                writeLog(`remove folder ${formattedPath}`);
+            } else {
+                writeLog(`remove file ${formattedPath}`);
+            }
         }
+    } catch (error) {
+        console.error(
+            '[folderWatcher] Ошибка проверки изменений:',
+            error.message,
+        );
     }
 }
 
 init();
 
 let debounceTimer = null;
-fs.watch(TARGET_DIR, { recursive: true }, () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(checkChanges, 100);
-});
+try {
+    const watcher = fs.watch(TARGET_DIR, { recursive: true }, () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(checkChanges, 100);
+    });
+
+    watcher.on('error', (error) => {
+        console.error('[folderWatcher] Ошибка fs.watch:', error.message);
+    });
+} catch (error) {
+    console.error(
+        '[folderWatcher] Не удалось запустить fs.watch, работаем по таймеру:',
+        error.message,
+    );
+}
 
 setInterval(checkChanges, 1000);

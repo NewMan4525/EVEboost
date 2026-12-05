@@ -1,3 +1,4 @@
+// ./src/backEnd/fileProcesses/unzipper.js
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -20,6 +21,29 @@ function openReadStream(zipfile, entry) {
             resolve(readStream);
         });
     });
+}
+
+async function extractEntry(zipfile, entry, resolvedTargetDir) {
+    const destPath = path.resolve(resolvedTargetDir, entry.fileName);
+
+    // Защита от Zip Slip (выхода за пределы целевой папки)
+    if (
+        !destPath.startsWith(resolvedTargetDir + path.sep) &&
+        destPath !== resolvedTargetDir
+    ) {
+        throw new Error(`Небезопасный путь внутри архива: ${entry.fileName}`);
+    }
+
+    if (/\/$/.test(entry.fileName)) {
+        await fsp.mkdir(destPath, { recursive: true });
+        return;
+    }
+
+    await fsp.mkdir(path.dirname(destPath), { recursive: true });
+
+    const readStream = await openReadStream(zipfile, entry);
+    const writeStream = fs.createWriteStream(destPath);
+    await pipeline(readStream, writeStream);
 }
 
 /**
@@ -45,54 +69,32 @@ export async function unzipper(archivePath) {
             return false;
         }
 
-        // Формируем путь к папке с именем архива (без .zip) рядом с самим архивом
         const parentDir = path.dirname(archivePath);
         const folderName = path.parse(archivePath).name;
-        const targetDir = path.join(parentDir, folderName);
-        const resolvedTargetDir = path.resolve(targetDir);
+        const resolvedTargetDir = path.resolve(parentDir, folderName);
 
         await fsp.mkdir(resolvedTargetDir, { recursive: true });
-
         zipfile = await openZip(archivePath);
 
         await new Promise((resolve, reject) => {
-            zipfile.on('error', reject);
+            let isAborted = false;
+
+            const abort = (err) => {
+                if (isAborted) return;
+                isAborted = true;
+                reject(err);
+            };
+
+            zipfile.on('error', abort);
             zipfile.on('end', resolve);
 
             zipfile.on('entry', async (entry) => {
+                if (isAborted) return;
                 try {
-                    const destPath = path.resolve(
-                        resolvedTargetDir,
-                        entry.fileName,
-                    );
-
-                    // Защита от Zip Slip (выхода за пределы целевой папки)
-                    if (
-                        !destPath.startsWith(resolvedTargetDir + path.sep) &&
-                        destPath !== resolvedTargetDir
-                    ) {
-                        throw new Error(
-                            `Небезопасный путь внутри архива: ${entry.fileName}`,
-                        );
-                    }
-
-                    if (/\/$/.test(entry.fileName)) {
-                        await fsp.mkdir(destPath, { recursive: true });
-                        zipfile.readEntry();
-                        return;
-                    }
-
-                    await fsp.mkdir(path.dirname(destPath), {
-                        recursive: true,
-                    });
-
-                    const readStream = await openReadStream(zipfile, entry);
-                    const writeStream = fs.createWriteStream(destPath);
-
-                    await pipeline(readStream, writeStream);
+                    await extractEntry(zipfile, entry, resolvedTargetDir);
                     zipfile.readEntry();
                 } catch (err) {
-                    reject(err);
+                    abort(err);
                 }
             });
 

@@ -1,23 +1,50 @@
+// ./src/common/userSettings.js
 import { app } from 'electron';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { DEFAULT_SETTINGS } from './constants.js';
+import { fileCreator } from '../backEnd/fileProcesses/fileCreator.js';
 
-const getSettingsPath = () =>
-    path.join(app.getPath('userData'), 'settings.json');
+const SETTINGS_FILE_NAME = 'settings';
+const SETTINGS_FILE_EXT = 'json';
 
-export const getUserSettings = () => {
-    const filePath = getSettingsPath();
-    if (!fs.existsSync(filePath)) {
-        fs.writeFileSync(
-            filePath,
-            JSON.stringify(DEFAULT_SETTINGS, null, 2),
-            'utf-8',
-        );
-        return structuredClone(DEFAULT_SETTINGS);
+const getSettingsDir = () => app.getPath('userData');
+const getSettingsFilePath = () =>
+    path.join(getSettingsDir(), `${SETTINGS_FILE_NAME}.${SETTINGS_FILE_EXT}`);
+
+/**
+ * Создает или перезаписывает файл настроек через модуль fileCreator.
+ *
+ * @param {object} settingsData - Объект с настройками для сохранения.
+ * @returns {Promise<boolean>} true при успешной записи, false при ошибке.
+ */
+export async function setSettings(settingsData) {
+    if (!settingsData || typeof settingsData !== 'object') {
+        console.error('[userSettings] Передан некорректный объект настроек');
+        return false;
     }
+
+    return await fileCreator(
+        'file',
+        getSettingsDir(),
+        SETTINGS_FILE_NAME,
+        SETTINGS_FILE_EXT,
+        settingsData,
+    );
+}
+
+/**
+ * Читает настройки пользователя. Если файла нет или он поврежден — создает дефолтный.
+ *
+ * @returns {Promise<object>} Объект актуальных настроек.
+ */
+export async function getUserSettings() {
+    const filePath = getSettingsFilePath();
+
     try {
-        const saved = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        const rawData = await fs.readFile(filePath, 'utf-8');
+        const saved = JSON.parse(rawData);
+
         return {
             ...DEFAULT_SETTINGS,
             ...saved,
@@ -27,13 +54,16 @@ export const getUserSettings = () => {
             system: { ...DEFAULT_SETTINGS.system, ...saved.system },
             logging: { ...DEFAULT_SETTINGS.logging, ...saved.logging },
         };
-    } catch {
-        return structuredClone(DEFAULT_SETTINGS);
-    }
-};
+    } catch (error) {
+        if (error.code !== 'ENOENT') {
+            console.error(
+                '[userSettings] Файл настроек поврежден, восстанавливаем по умолчанию:',
+                error.message,
+            );
+        }
 
-export const saveUserSettings = (newSettings) => {
-    const filePath = getSettingsPath();
-    fs.writeFileSync(filePath, JSON.stringify(newSettings, null, 2), 'utf-8');
-    return newSettings;
-};
+        const defaultCopy = structuredClone(DEFAULT_SETTINGS);
+        await setSettings(defaultCopy);
+        return defaultCopy;
+    }
+}

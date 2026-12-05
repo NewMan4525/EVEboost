@@ -2881,11 +2881,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   main: () => (/* binding */ main)
 /* harmony export */ });
 /* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! node:path */ "node:path");
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(node_path__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _fileProcesses_downloader__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./fileProcesses/downloader */ "./src/backEnd/fileProcesses/downloader.js");
 /* harmony import */ var _fileProcesses_unzipper__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./fileProcesses/unzipper */ "./src/backEnd/fileProcesses/unzipper.js");
 /* harmony import */ var _fileProcesses_deleter__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./fileProcesses/deleter */ "./src/backEnd/fileProcesses/deleter.js");
 /* harmony import */ var _OS_pathFinder__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../OS/pathFinder */ "./src/OS/pathFinder.js");
+/* harmony import */ var _common_updateStaticDataChecker__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../common/updateStaticDataChecker */ "./src/common/updateStaticDataChecker.js");
 
 
 
@@ -2896,16 +2896,19 @@ const main = async () => {
     try {
         const url =
             'https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-3772124-jsonl.zip';
+        const existData = '/^eve-online-static-data-(\\d+)-jsonl$/i';
         const dataDir = (0,_OS_pathFinder__WEBPACK_IMPORTED_MODULE_4__.getPathToData)(); // C:\Users\User\AppData\Roaming\eveboost
+
+        console.log((0,_common_updateStaticDataChecker__WEBPACK_IMPORTED_MODULE_5__.updateStaticDataChecker)((0,node_path__WEBPACK_IMPORTED_MODULE_0__.join)(dataDir, existData), url));
 
         // 1. Скачиваем архив в папку eveboost
         const isDownloaded = await (0,_fileProcesses_downloader__WEBPACK_IMPORTED_MODULE_1__.downloader)(dataDir, url);
 
         if (isDownloaded) {
             // 2. Распаковываем в C:\Users\User\AppData\Roaming\eveboost\eve-online-static-data-3142455-jsonl
-            const archivePath = node_path__WEBPACK_IMPORTED_MODULE_0___default().join(
+            const archivePath = node_path__WEBPACK_IMPORTED_MODULE_0__.path.join(
                 dataDir,
-                node_path__WEBPACK_IMPORTED_MODULE_0___default().basename(new URL(url).pathname),
+                node_path__WEBPACK_IMPORTED_MODULE_0__.path.basename(new URL(url).pathname),
             );
             const isUnzipped = await (0,_fileProcesses_unzipper__WEBPACK_IMPORTED_MODULE_2__.unzipper)(archivePath);
             console.log('Распаковка завершена:', isUnzipped);
@@ -3014,6 +3017,118 @@ const firstRunCheck = () => {
     console.log('Повторный запуск программы.');
     return false;
 };
+
+
+/***/ },
+
+/***/ "./src/common/updateStaticDataChecker.js"
+/*!***********************************************!*\
+  !*** ./src/common/updateStaticDataChecker.js ***!
+  \***********************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   updateStaticDataChecker: () => (/* binding */ updateStaticDataChecker)
+/* harmony export */ });
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! node:fs/promises */ "node:fs/promises");
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(node_fs_promises__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! node:https */ "node:https");
+/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(node_https__WEBPACK_IMPORTED_MODULE_1__);
+
+
+
+function fetchLatestRelease(url, redirectsLeft = 5) {
+    return new Promise((resolve, reject) => {
+        const req = node_https__WEBPACK_IMPORTED_MODULE_1___default().get(
+            url,
+            { headers: { Accept: 'application/json' } },
+            (res) => {
+                const { statusCode, headers } = res;
+
+                if (statusCode >= 300 && statusCode < 400 && headers.location) {
+                    res.resume();
+                    if (redirectsLeft <= 0) {
+                        return reject(new Error('Превышен лимит редиректов'));
+                    }
+                    const nextUrl = new URL(headers.location, url).toString();
+                    return resolve(
+                        fetchLatestRelease(nextUrl, redirectsLeft - 1),
+                    );
+                }
+
+                if (statusCode < 200 || statusCode >= 300) {
+                    res.resume();
+                    return reject(new Error(`HTTP ${statusCode}`));
+                }
+
+                let rawData = '';
+                res.setEncoding('utf8');
+                res.on('data', (chunk) => {
+                    rawData += chunk;
+                });
+                res.on('end', () => {
+                    try {
+                        const firstLine = rawData.trim().split('\n')[0];
+                        resolve(JSON.parse(firstLine));
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            },
+        );
+
+        req.setTimeout(15000, () => {
+            req.destroy(new Error('Таймаут запроса'));
+        });
+
+        req.on('error', reject);
+    });
+}
+
+/**
+ * Проверяет актуальность локальных статических данных.
+ *
+ * @param {string} staticDataVersionFile - Полный путь к локальному JSON-файлу версии.
+ * @param {string} enternetAddresToloadFile - URL эндпоинта с актуальной версией SDE.
+ * @returns {Promise<boolean>} true — локальная версия актуальна; false — требуется обновление или произошла ошибка.
+ */
+async function updateStaticDataChecker(
+    staticDataVersionFile,
+    enternetAddresToloadFile,
+) {
+    try {
+        const localRaw = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0___default().readFile(staticDataVersionFile, 'utf8');
+        const localData = JSON.parse(localRaw);
+        const localVersion = Number(
+            localData?.version ?? localData?.buildNumber,
+        );
+
+        if (!Number.isFinite(localVersion)) {
+            return false;
+        }
+
+        const remoteData = await fetchLatestRelease(enternetAddresToloadFile);
+        const remoteVersion = Number(
+            remoteData?.buildNumber ??
+                remoteData?.build_number ??
+                remoteData?.version,
+        );
+
+        if (!Number.isFinite(remoteVersion)) {
+            return false;
+        }
+
+        return localVersion === remoteVersion;
+    } catch (error) {
+        console.error(
+            '[updateStaticDataChecker] Ошибка проверки актуальности:',
+            error.message,
+        );
+        return false;
+    }
+}
 
 
 /***/ },
@@ -3330,10 +3445,6 @@ module.exports = require("zlib");
 /******/ 	
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	__webpack_require__.p = "";
-/******/ 	
-/******/ 	/* webpack/runtime/compat */
-/******/ 	
-/******/ 	if (typeof __webpack_require__ !== 'undefined') __webpack_require__.ab = __dirname + "/native_modules/";
 /******/ 	
 /************************************************************************/
 let __webpack_exports__ = {};

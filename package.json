@@ -2,6 +2,7 @@
     "name": "eveboost",
     "productName": "eveboost",
     "version": "1.0.0",
+    "type": "module",
     "private": true,
     "description": "My Electron application description",
     "keywords": [],
@@ -18,6 +19,7 @@
         "release": "electron-forge release",
         "lint": "oxlint && oxfmt --check",
         "lint:fix": "oxlint --fix && oxfmt --write",
+        "name": "node ./scripts/add-path-comment.js",
         "tree": "node ./scripts/get-list-tree.js"
     },
     "devDependencies": {
@@ -43,3 +45,4 @@
         "yauzl": "^3.4.0"
     }
 }
+

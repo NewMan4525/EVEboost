@@ -1,35 +1,61 @@
+// ./src/OS/notifications.js
+import path from 'node:path';
 import { Notification } from 'electron';
-import path from 'path';
 import appIconPath from '../assets/icon.ico';
 
 let currentNotification = null;
+let closeTimer = null;
 
-export const showNotification = (title, body, autoCloseMs = 3000) => {
-    if (!Notification.isSupported()) return;
-
-    // 1. Если предыдущее уведомление ещё висит — закрываем и удаляем его
-    if (currentNotification) {
-        currentNotification.close();
-        currentNotification = null;
+/**
+ * Отображает системное уведомление ОС, закрывая предыдущее активное.
+ *
+ * @param {string} title - Заголовок уведомления.
+ * @param {string} body - Текст уведомления.
+ * @param {number} [autoCloseMs=3000] - Время автозакрытия в мс (0 — не закрывать).
+ * @returns {boolean} true при успешном показе, false при ошибке или неподдержке.
+ */
+export function showNotification(title, body, autoCloseMs = 3000) {
+    if (!Notification.isSupported()) {
+        return false;
     }
 
-    // 2. Создаем новое уведомление
-    currentNotification = new Notification({
-        title,
-        body,
-        icon: path.resolve(__dirname, appIconPath),
-        silent: true, // Не пиликать каждый раз при сворачивании в трей
-    });
+    try {
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
 
-    currentNotification.show();
+        if (currentNotification) {
+            currentNotification.close();
+            currentNotification = null;
+        }
 
-    // 3. Автоматически убираем уведомление из центра уведомлений через 3 секунды
-    if (autoCloseMs > 0) {
-        setTimeout(() => {
-            if (currentNotification) {
-                currentNotification.close();
-                currentNotification = null;
-            }
-        }, autoCloseMs);
+        const notification = new Notification({
+            title: String(title ?? ''),
+            body: String(body ?? ''),
+            icon: path.resolve(__dirname, appIconPath),
+            silent: true,
+        });
+
+        currentNotification = notification;
+        notification.show();
+
+        if (autoCloseMs > 0) {
+            closeTimer = setTimeout(() => {
+                if (currentNotification === notification) {
+                    notification.close();
+                    currentNotification = null;
+                }
+                closeTimer = null;
+            }, autoCloseMs);
+        }
+
+        return true;
+    } catch (error) {
+        console.error(
+            '[notifications] Ошибка показа уведомления:',
+            error.message,
+        );
+        return false;
     }
-};
+}

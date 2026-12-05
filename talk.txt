@@ -29,3 +29,21 @@ C. пользователь кликает по иконке в трее пра�
 1. напиши модуль deleter.js для удаления файлов:
     const delete = deleter(pathToTargetFile)
     console.log(delete) //true (или false)
+
+
+1. напиши модуль fileCreator.js для создания файлов и папок:
+    const folder = fileCreator(flag,pathToCreateFolder,fileName,ext,content)
+    где
+    flag folder/file
+    const folder = fileCreator(folder,pathToCreateFolder)
+    const file = fileCreator(file,pathToCreateFolder,staticDataVersion,json,{version:3772124,})
+    console.log(folder) //true (или false)
+    console.log(file) //true (или false)
+
+2. напиши модуль /common/updateStaticDataChecker.js для проверки актуальности текущих файлов:
+    const check = updateStaticDataChecker(staticDataVersionFile,enternetAddresToloadFile)
+    console.log(check) //true (или false)
+    
+3. напиши модуль fileExistChecker.js для проверки наличия файлов:
+    const fileCheck = fileExistChecker(pathToTargetFile)
+    console.log(fileCheck) //true (или false)

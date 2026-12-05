@@ -1,7 +1,7 @@
 // ./scripts/add-path-comment.js
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function findProjectRoot(startUrl) {
     let dir = path.dirname(fileURLToPath(startUrl));
@@ -14,18 +14,17 @@ function findProjectRoot(startUrl) {
 
 const ROOT_DIR = findProjectRoot(import.meta.url);
 
-// ==========================================
-// КОНФИГУРАЦИЯ И НАСТРОЙКИ
-// ==========================================
 const DEFAULT_DIRS = ['src', 'scripts'];
 const IGNORE_DIRS = new Set([
     'node_modules',
     'dist',
     'build',
+    '.webpack',
     '.git',
     'libs',
     'logs',
 ]);
+const JS_EXTENSIONS = ['.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs'];
 
 const dirsPattern = DEFAULT_DIRS.map((d) =>
     d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
@@ -80,28 +79,42 @@ const EXT_MAP = {
     '.yaml': FILE_CONFIGS.hash,
 };
 
-// Карта всех файлов проекта для автокоррекции сломанных импортов при переносе
 function buildFileIndex() {
-    const index = new Map(); // имя файла -> массив полных путей
+    const index = new Map();
+
     function scan(dir) {
         if (!fs.existsSync(dir)) return;
-        for (const item of fs.readdirSync(dir)) {
+        let items;
+        try {
+            items = fs.readdirSync(dir);
+        } catch {
+            return;
+        }
+
+        for (const item of items) {
             if (IGNORE_DIRS.has(item)) continue;
             const full = path.join(dir, item);
-            if (fs.statSync(full).isDirectory()) {
-                scan(full);
-            } else {
-                const list = index.get(item) || [];
-                list.push(full);
-                index.set(item, list);
-            }
+            try {
+                if (fs.statSync(full).isDirectory()) {
+                    scan(full);
+                } else {
+                    const list = index.get(item) || [];
+                    list.push(full);
+                    index.set(item, list);
+                }
+            } catch {}
         }
     }
+
     DEFAULT_DIRS.forEach((d) => scan(path.join(ROOT_DIR, d)));
     return index;
 }
 
-// Автокоррекция относительных JS/TS импортов, если файл переместили на другой уровень вложенности
+function targetExistsWithExtensions(resolvedPath) {
+    if (fs.existsSync(resolvedPath)) return true;
+    return JS_EXTENSIONS.some((ext) => fs.existsSync(resolvedPath + ext));
+}
+
 function fixBrokenImports(content, currentFilePath, fileIndex) {
     const currentDir = path.dirname(currentFilePath);
 
@@ -109,12 +122,21 @@ function fixBrokenImports(content, currentFilePath, fileIndex) {
         /(from\s+['"]|import\s*\(\s*['"])(\.\.?\/[^'"]+)(['"])/g,
         (fullMatch, prefix, importPath, suffix) => {
             const resolvedTarget = path.resolve(currentDir, importPath);
-            // Если путь валидный — оставляем как есть
-            if (fs.existsSync(resolvedTarget)) return fullMatch;
+            if (targetExistsWithExtensions(resolvedTarget)) return fullMatch;
 
-            // Если файл по старому пути не найден — ищем его в индексе проекта по имени
-            const targetFileName = path.basename(importPath);
-            const candidates = fileIndex.get(targetFileName);
+            const rawName = path.basename(importPath);
+            const hasExt = path.extname(rawName) !== '';
+
+            let candidates = hasExt ? fileIndex.get(rawName) : null;
+            if (!candidates && !hasExt) {
+                for (const ext of JS_EXTENSIONS) {
+                    const found = fileIndex.get(rawName + ext);
+                    if (found?.length === 1) {
+                        candidates = found;
+                        break;
+                    }
+                }
+            }
 
             if (candidates && candidates.length === 1) {
                 let newRel = path
@@ -129,7 +151,6 @@ function fixBrokenImports(content, currentFilePath, fileIndex) {
     );
 }
 
-// Обработка одного конкретного файла
 function processSingleFile(targetPath, fileIndex = null) {
     const fullPath = path.resolve(ROOT_DIR, targetPath);
     if (!fs.existsSync(fullPath)) return;
@@ -152,7 +173,6 @@ function processSingleFile(targetPath, fileIndex = null) {
         let content = originalContent;
 
         const relPath = path.relative(ROOT_DIR, fullPath).replace(/\\/g, '/');
-
         const headerComment = config.format(relPath);
 
         let shebang = '';
@@ -164,26 +184,21 @@ function processSingleFile(targetPath, fileIndex = null) {
             }
         }
 
-        // Удаляем старые заголовки с путями
         content = content.replace(config.clearRegex, '');
 
-        // Если это JS/TS — проверяем и чиним относительные импорты после переноса
-        if (['.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs'].includes(ext)) {
+        if (JS_EXTENSIONS.includes(ext)) {
             const idx = fileIndex || buildFileIndex();
             content = fixBrokenImports(content, fullPath, idx);
         }
 
         const finalContent = shebang + headerComment + content;
-
-        if (finalContent === originalContent) {
-            return;
-        }
+        if (finalContent === originalContent) return;
 
         fs.writeFileSync(fullPath, finalContent, 'utf8');
-        console.log(`[Успех] Обновлен файл: ./${relPath}`);
+        console.log(`[add-path-comment] Обновлен файл: ./${relPath}`);
     } catch (err) {
         console.error(
-            `[Ошибка] Не удалось обработать ${targetPath}:`,
+            `[add-path-comment] Не удалось обработать ${targetPath}:`,
             err.message,
         );
     }
@@ -225,7 +240,7 @@ function startWatchers(watchDirs) {
         const fullDir = path.resolve(ROOT_DIR, dir);
         if (!fs.existsSync(fullDir)) {
             console.warn(
-                `[Предупреждение] Папка не найдена и пропущена: ./${dir}`,
+                `[add-path-comment] Папка не найдена и пропущена: ./${dir}`,
             );
             return false;
         }
@@ -233,7 +248,9 @@ function startWatchers(watchDirs) {
     });
 
     if (validDirs.length === 0) {
-        console.error('[Ошибка] Ни одна из указанных папок не найдена.');
+        console.error(
+            '[add-path-comment] Ни одна из указанных папок не найдена.',
+        );
         process.exit(1);
     }
 
@@ -243,33 +260,50 @@ function startWatchers(watchDirs) {
     validDirs.forEach((watchDir) => {
         const fullWatchDir = path.resolve(ROOT_DIR, watchDir);
 
-        console.log(`[Watcher] Первичная проверка папки ./${watchDir}...`);
+        console.log(
+            `[add-path-comment] Первичная проверка папки ./${watchDir}...`,
+        );
         processTarget(fullWatchDir, initialIndex);
 
-        console.log(
-            `[Watcher] Отслеживание изменений запущено: ./${watchDir}...`,
-        );
+        try {
+            const watcher = fs.watch(
+                fullWatchDir,
+                { recursive: true },
+                (eventType, filename) => {
+                    if (!filename || eventType !== 'rename') return;
 
-        fs.watch(fullWatchDir, { recursive: true }, (eventType, filename) => {
-            if (!filename) return;
+                    const fullPath = path.join(fullWatchDir, filename);
+                    if (!fs.existsSync(fullPath)) return;
 
-            if (eventType === 'rename') {
-                const fullPath = path.join(fullWatchDir, filename);
+                    if (timeouts.has(fullPath)) {
+                        clearTimeout(timeouts.get(fullPath));
+                    }
 
-                if (!fs.existsSync(fullPath)) return;
+                    const timer = setTimeout(() => {
+                        processTarget(fullPath, buildFileIndex());
+                        timeouts.delete(fullPath);
+                    }, 100);
 
-                if (timeouts.has(fullPath)) {
-                    clearTimeout(timeouts.get(fullPath));
-                }
+                    timeouts.set(fullPath, timer);
+                },
+            );
 
-                const timer = setTimeout(() => {
-                    processTarget(fullPath, buildFileIndex());
-                    timeouts.delete(fullPath);
-                }, 100);
+            watcher.on('error', (error) => {
+                console.error(
+                    `[add-path-comment] Ошибка watcher для ./${watchDir}:`,
+                    error.message,
+                );
+            });
 
-                timeouts.set(fullPath, timer);
-            }
-        });
+            console.log(
+                `[add-path-comment] Отслеживание изменений запущено: ./${watchDir}...`,
+            );
+        } catch (error) {
+            console.error(
+                `[add-path-comment] Не удалось запустить watcher для ./${watchDir}:`,
+                error.message,
+            );
+        }
     });
 }
 
@@ -290,12 +324,12 @@ if (isWatchMode) {
 
     if (existingDefaults.length > 0) {
         console.log(
-            `Сканируем и обновляем файлы в папках: ${existingDefaults.join(', ')}...`,
+            `[add-path-comment] Сканируем папки: ${existingDefaults.join(', ')}...`,
         );
         const idx = buildFileIndex();
         existingDefaults.forEach((dir) => processTarget(dir, idx));
     } else {
-        console.log('Папки из списка не найдены. Сканируем корень проекта...');
+        console.log('[add-path-comment] Сканируем корень проекта...');
         processTarget('.', buildFileIndex());
     }
 }

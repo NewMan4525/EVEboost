@@ -6,6 +6,7 @@ export default {
      * that runs in the main process.
      */
     entry: './src/main.js',
+    devtool: 'source-map',
     module: {
         rules,
     },

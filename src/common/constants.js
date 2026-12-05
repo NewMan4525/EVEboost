@@ -1,4 +1,8 @@
-export const DEFAULT_SETTINGS = {
+// ./src/common/constants.js
+export const APP_NAME = 'EVEboost';
+export const FIRST_RUN_FILE_NAME = 'first_run.json';
+
+export const DEFAULT_SETTINGS = Object.freeze({
     preload: {
         maxRamBudgetMb: 5120,
         startupRamBudgetMb: 2560,
@@ -27,4 +31,4 @@ export const DEFAULT_SETTINGS = {
         fileName: 'eveboost.log',
         maxSizeMb: 5,
     },
-};
+});
