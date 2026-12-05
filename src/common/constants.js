@@ -32,3 +32,16 @@ export const DEFAULT_SETTINGS = Object.freeze({
         maxSizeMb: 5,
     },
 });
+
+export const EVE_SSO = {
+    CLIENT_ID: 'ВАШ_CLIENT_ID_С_ПОРТАЛА_CCP',
+    AUTH_URL: 'https://eveonline.com',
+    TOKEN_URL: 'https://eveonline.com',
+    JWKS_URL: 'https://eveonline.com',
+    ISSUER: 'https://eveonline.com',
+    CALLBACK_PORT: 45123,
+    CALLBACK_PATH: '/callback',
+    REDIRECT_URI: 'http://127.0.0',
+    DEFAULT_SCOPES: ['publicData'],
+    AUTH_TIMEOUT_MS: 180000,
+};
