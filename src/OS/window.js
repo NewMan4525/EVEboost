@@ -1,8 +1,8 @@
 // ./src/OS/window.js
-import { BrowserWindow, ipcMain } from 'electron';
+import { BrowserWindow } from 'electron';
 import path from 'node:path';
-import appIconPath from '../assets/icon.ico';
-import { showNotification } from './notifications.js';
+import appIconPath from '@/assets/icon.ico';
+import { attachWindowCloseGuard } from './modules/attachWindowCloseGuard.js';
 
 let mainWindow = null;
 
@@ -42,40 +42,8 @@ export const createMainWindow = (openSettings = false) => {
         }
     });
 
-    let isForceClose = false;
-    let forceCloseTimer = null;
-
-    const finalizeClose = () => {
-        isForceClose = true;
-        if (forceCloseTimer) {
-            clearTimeout(forceCloseTimer);
-            forceCloseTimer = null;
-        }
-        if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.close();
-        }
-    };
-
-    mainWindow.on('close', (event) => {
-        if (isForceClose) return;
-
-        event.preventDefault();
-        mainWindow.webContents.send('window:closing');
-
-        ipcMain.once('window:confirm-close', finalizeClose);
-
-        // Страховка: если renderer завис, принудительно закрываем через 1.5 сек
-        forceCloseTimer = setTimeout(() => {
-            ipcMain.removeListener('window:confirm-close', finalizeClose);
-            finalizeClose();
-        }, 1500);
-    });
-
-    mainWindow.on('closed', () => {
-        ipcMain.removeListener('window:confirm-close', finalizeClose);
-        if (forceCloseTimer) clearTimeout(forceCloseTimer);
+    attachWindowCloseGuard(mainWindow, () => {
         mainWindow = null;
-        showNotification('EVEboost', 'EVEboost работает в фоновом режиме');
     });
 
     return mainWindow;

@@ -1,51 +1,13 @@
 // ./src/OS/systemCacheEvictor.js
-import fs from 'node:fs';
-import { buildPathsList } from '../backEnd/mainProcess/lineMaker.js';
-import { elapsedMs } from '../common/helpers.js';
-import { logger } from '../../scripts/logger.js';
-
-const FILE_FLAG_NO_BUFFERING = 0x20000000;
-const BYTES_IN_MB = 1048576;
+import { buildPathsList } from '@/backEnd/main/lineMaker.js';
+import { BYTES_IN_MB } from '@/common/constants/system.js';
+import { elapsedMs } from '@/common/helpers.js';
+import { logger } from '@scripts/logger.js';
+import { evictSingleFileWin32 } from './modules/evictSingleFileWin32.js';
+import { registerCategoryPaths } from './modules/registerCategoryPaths.js';
 
 const systemCache = new Map();
 const globalProtectedPaths = new Set();
-
-/**
- * Вытесняет отдельный файл из системного кэша страниц Windows путём открытия
- * с флагом FILE_FLAG_NO_BUFFERING через встроенный node:fs (без koffi).
- *
- * @param {string} filePath Абсолютный путь к файлу ресурсов.
- * @returns {number} Размер вытесненного файла в байтах или 0 при ошибке.
- */
-function evictSingleFileWin32(filePath) {
-    if (
-        process.platform !== 'win32' ||
-        typeof filePath !== 'string' ||
-        !filePath
-    ) {
-        return 0;
-    }
-
-    let fd = null;
-    try {
-        fd = fs.openSync(
-            filePath,
-            fs.constants.O_RDONLY | FILE_FLAG_NO_BUFFERING,
-        );
-        const stat = fs.fstatSync(fd);
-        return stat.size;
-    } catch {
-        return 0;
-    } finally {
-        if (fd !== null) {
-            try {
-                fs.closeSync(fd);
-            } catch {
-                // Игнорируем ошибку закрытия дескриптора
-            }
-        }
-    }
-}
 
 /**
  * Очищает историю кэшированных систем и список защищённых глобальных путей.
@@ -70,17 +32,50 @@ function ensureGlobalProtectedPaths(globalCategories) {
 }
 
 /**
- * Регистрирует привязку путей категорий к их словарям (dict).
+ * Вытесняет из системного кэша Windows файлы ресурсов, не относящиеся
+ * к текущей системе и глобальному защищённому списку.
  *
- * @param {Array<object>} categories Список категорий.
- * @param {Map<string, Set<string>>} pathToDicts Карта соответствия путей и словарей.
+ * @param {string} systemName Название текущей звёздной системы.
+ * @param {Array<object>} systemCategories Категории ресурсов текущей системы.
+ * @param {Array<object>} [globalCategories=[]] Глобальные защищённые категории.
+ * @returns {boolean} true при успешной обработке.
  */
-function registerCategoryPaths(categories, pathToDicts) {
-    for (const cat of categories) {
-        const catPaths = buildPathsList([cat]);
-        for (const p of catPaths) {
-            if (!pathToDicts.has(p)) pathToDicts.set(p, new Set());
-            pathToDicts.get(p).add(cat.dict);
-        }
+export function evictSystemCache(
+    systemName,
+    systemCategories,
+    globalCategories = [],
+) {
+    if (!systemName || !Array.isArray(systemCategories)) {
+        return false;
     }
+
+    const t0 = performance.now();
+    ensureGlobalProtectedPaths(globalCategories);
+
+    const pathToDicts = new Map();
+    registerCategoryPaths(systemCategories, pathToDicts);
+
+    const activePaths = new Set(pathToDicts.keys());
+    let evictedBytes = 0;
+
+    for (const [cachedSystem, cachedPaths] of systemCache.entries()) {
+        if (cachedSystem === systemName) continue;
+
+        for (const filePath of cachedPaths) {
+            if (
+                activePaths.has(filePath) ||
+                globalProtectedPaths.has(filePath)
+            ) {
+                continue;
+            }
+            evictedBytes += evictSingleFileWin32(filePath);
+        }
+        systemCache.delete(cachedSystem);
+    }
+
+    systemCache.set(systemName, activePaths);
+
+    const evictedMb = Math.round(evictedBytes / BYTES_IN_MB);
+    logger('evictCache', `${evictedMb}mb [${elapsedMs(t0, 0)}ms]`);
+    return true;
 }

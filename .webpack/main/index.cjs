@@ -2092,7 +2092,7 @@ function validateFileName(fileName) {
   if (fileName.indexOf("\\") !== -1) {
     return "invalid characters in fileName: " + fileName;
   }
-  if (/^[a-zA-Z]:/.test(fileName) || /^\//.test(fileName)) {
+  if (/^[a-zA-Z]:/.test(fileName) || fileName.startsWith('/')) {
     return "absolute path: " + fileName;
   }
   if (fileName.split("/").indexOf("..") !== -1) {
@@ -2825,7 +2825,7 @@ async function unzipper(archivePath) {
                         );
                     }
 
-                    if (/\/$/.test(entry.fileName)) {
+                    if (entry.fileName.endsWith('/')) {
                         await node_fs_promises__WEBPACK_IMPORTED_MODULE_1___default().mkdir(destPath, { recursive: true });
                         zipfile.readEntry();
                         return;

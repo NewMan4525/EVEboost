@@ -1,7 +1,7 @@
 // ./src/common/helpers.js
 import path from 'node:path';
-import { FILE_OPTIONS } from './resourceList.js';
-import { USER_SETTINGS } from './userSettings.js';
+import { FILE_OPTIONS } from '@/common/constants/libSets.js';
+import { USER_SETTINGS } from '@/common/userSettings.js';
 
 export const ROOT_DIR = process.cwd();
 
@@ -132,5 +132,44 @@ export function decodeJwtPayload(token) {
     } catch {
         return null;
     }
+}
+
+/**
+ * Рекурсивно замораживает объект и вложенные структуры конфигурации.
+ *
+ * @template T
+ * @param {T} obj Исходный объект.
+ * @returns {Readonly<T>} Неизменяемый объект.
+ */
+function deepFreeze(obj) {
+    if (obj === null || typeof obj !== 'object') return obj;
+    for (const value of Object.values(obj)) {
+        if (
+            value &&
+            typeof value === 'object' &&
+            !(value instanceof Set) &&
+            !(value instanceof RegExp)
+        ) {
+            deepFreeze(value);
+        }
+    }
+    return Object.freeze(obj);
+}
+
+/**
+ * Проверяет, что целевой путь находится строго внутри базовой директории.
+ * Защищает от атак типа Path Traversal.
+ *
+ * @param {string} baseDir Базовая директория.
+ * @param {string} targetPath Проверяемый путь.
+ * @returns {boolean} true, если путь безопасен.
+ */
+export function isPathInsideDir(baseDir, targetPath) {
+    if (typeof baseDir !== 'string' || typeof targetPath !== 'string') {
+        return false;
+    }
+    const resolvedBase = path.resolve(baseDir);
+    const resolvedTarget = path.resolve(targetPath);
+    return resolvedTarget.startsWith(`${resolvedBase}${path.sep}`);
 }
 

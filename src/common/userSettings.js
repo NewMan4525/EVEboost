@@ -2,36 +2,12 @@
 import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_SETTINGS } from './constants.js';
-import { fileCreator } from '../backEnd/fileProcesses/fileCreator.js';
+import { SETTINGS_FILE_NAME } from '@/common/constants/appConst.js';
+import { DEFAULT_SETTINGS } from '@/common/constants/defaultSettings.js';
+import { setSettings } from './modules/setSettings.js';
 
-const SETTINGS_FILE_NAME = 'settings';
-const SETTINGS_FILE_EXT = 'json';
-
-const getSettingsDir = () => app.getPath('userData');
 const getSettingsFilePath = () =>
-    path.join(getSettingsDir(), `${SETTINGS_FILE_NAME}.${SETTINGS_FILE_EXT}`);
-
-/**
- * Создает или перезаписывает файл настроек через модуль fileCreator.
- *
- * @param {object} settingsData - Объект с настройками для сохранения.
- * @returns {Promise<boolean>} true при успешной записи, false при ошибке.
- */
-export async function setSettings(settingsData) {
-    if (!settingsData || typeof settingsData !== 'object') {
-        console.error('[userSettings] Передан некорректный объект настроек');
-        return false;
-    }
-
-    return await fileCreator(
-        'file',
-        getSettingsDir(),
-        SETTINGS_FILE_NAME,
-        SETTINGS_FILE_EXT,
-        settingsData,
-    );
-}
+    path.join(app.getPath('userData'), SETTINGS_FILE_NAME);
 
 /**
  * Читает настройки пользователя. Если файла нет или он поврежден — создает дефолтный.

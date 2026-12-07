@@ -1,4 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { rules } from './webpack.rules.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export default {
     /**
@@ -9,6 +14,13 @@ export default {
     devtool: 'source-map',
     module: {
         rules,
+    },
+    resolve: {
+        alias: {
+            '@': path.resolve(__dirname, 'src'),
+            '@scripts': path.resolve(__dirname, 'scripts'),
+        },
+        extensions: ['.js', '.json'],
     },
 };
 

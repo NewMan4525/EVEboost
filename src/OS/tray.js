@@ -1,9 +1,10 @@
 // ./src/OS/tray.js
 import path from 'node:path';
-import { app, Tray, Menu, nativeImage } from 'electron';
-import appIconPath from '../assets/icon.ico';
-import { APP_NAME } from '../common/constants.js';
+import { Tray, nativeImage } from 'electron';
+import appIconPath from '@/assets/icon.ico';
+import { APP_NAME } from '@/common/constants/appConst.js';
 import { createMainWindow } from './window.js';
+import { buildTrayMenu } from './modules/buildTrayMenu.js';
 
 let tray = null;
 
@@ -34,19 +35,7 @@ export function initTray() {
             createMainWindow(false);
         });
 
-        const contextMenu = Menu.buildFromTemplate([
-            {
-                label: 'Открыть меню настроек',
-                click: () => createMainWindow(true),
-            },
-            { type: 'separator' },
-            {
-                label: 'Завершить работу программы',
-                click: () => app.quit(),
-            },
-        ]);
-
-        tray.setContextMenu(contextMenu);
+        tray.setContextMenu(buildTrayMenu());
         return tray;
     } catch (error) {
         console.error('[tray] Ошибка инициализации трея:', error.message);

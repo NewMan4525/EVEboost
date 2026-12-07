@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import { FIRST_RUN_FILE_NAME } from './constants.js';
+import { FIRST_RUN_FILE_NAME } from '@/common/constants/appConst.js';
 
 /**
  * Проверяет, является ли текущий запуск приложения первым.

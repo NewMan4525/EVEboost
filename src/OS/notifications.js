@@ -1,10 +1,13 @@
 // ./src/OS/notifications.js
 import path from 'node:path';
 import { Notification } from 'electron';
-import appIconPath from '../assets/icon.ico';
+import appIconPath from '@/assets/icon.ico';
+import { clearActiveNotification } from './modules/clearActiveNotification.js';
 
-let currentNotification = null;
-let closeTimer = null;
+const state = {
+    currentNotification: null,
+    closeTimer: null,
+};
 
 /**
  * Отображает системное уведомление ОС, закрывая предыдущее активное.
@@ -20,15 +23,7 @@ export function showNotification(title, body, autoCloseMs = 3000) {
     }
 
     try {
-        if (closeTimer) {
-            clearTimeout(closeTimer);
-            closeTimer = null;
-        }
-
-        if (currentNotification) {
-            currentNotification.close();
-            currentNotification = null;
-        }
+        clearActiveNotification(state);
 
         const notification = new Notification({
             title: String(title ?? ''),
@@ -37,16 +32,16 @@ export function showNotification(title, body, autoCloseMs = 3000) {
             silent: true,
         });
 
-        currentNotification = notification;
+        state.currentNotification = notification;
         notification.show();
 
         if (autoCloseMs > 0) {
-            closeTimer = setTimeout(() => {
-                if (currentNotification === notification) {
+            state.closeTimer = setTimeout(() => {
+                if (state.currentNotification === notification) {
                     notification.close();
-                    currentNotification = null;
+                    state.currentNotification = null;
                 }
-                closeTimer = null;
+                state.closeTimer = null;
             }, autoCloseMs);
         }
 

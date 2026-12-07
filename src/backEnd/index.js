@@ -1,10 +1,10 @@
 // ./src/backEnd/index.js
 import path from 'node:path';
-import { fetchLatestBuildNumber } from './apiProcesses/fetchLatestBuildNumber.js';
-import { downloader } from './fileProcesses/downloader.js';
-import { unzipper } from './fileProcesses/unzipper.js';
-import { deleter } from './fileProcesses/deleter.js';
-import { fileCreator } from './fileProcesses/fileCreator.js';
+import { fetchLatestBuildNumber } from './api/fetchLatestBuildNumber.js';
+import { downloader } from './file/downloader.js';
+import { unzipper } from './file/unzipper.js';
+import { deleter } from './file/deleter.js';
+import { fileCreator } from './file/fileCreator.js';
 import { getPathToData } from '../OS/pathFinder.js';
 import { updateStaticDataChecker } from '../common/updateStaticDataChecker.js';
 
