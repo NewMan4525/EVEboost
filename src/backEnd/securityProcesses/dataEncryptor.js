@@ -1,4 +1,4 @@
-// ./src/backEnd/security/dataEncryptor.js
+// ./src/backEnd/securityProcesses/dataEncryptor.js
 import { safeStorage } from 'electron';
 
 /**
