@@ -1,21 +1,20 @@
 export const rules = [
-    {
-        test: /native_modules[/\\].+\.node$/,
-        use: 'node-loader',
+  {
+    test: /native_modules[/\\].+\.node$/,
+    use: 'node-loader',
+  },
+  {
+    test: /[/\\]node_modules[/\\].+\.(m?js|node)$/,
+    parser: { amd: false },
+    use: {
+      loader: '@vercel/webpack-asset-relocator-loader',
+      options: {
+        outputAssetBase: 'native_modules',
+      },
     },
-    {
-        test: /[/\\]node_modules[/\\].+\.(m?js|node)$/,
-        parser: { amd: false },
-        use: {
-            loader: '@vercel/webpack-asset-relocator-loader',
-            options: {
-                outputAssetBase: 'native_modules',
-            },
-        },
-    },
-    {
-        test: /\.(png|ico|icns)$/,
-        type: 'asset/resource',
-    },
+  },
+  {
+    test: /\.(png|ico|icns)$/,
+    type: 'asset/resource',
+  },
 ];
-

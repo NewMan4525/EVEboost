@@ -4,23 +4,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 function findProjectRoot(startUrl) {
-    let dir = path.dirname(fileURLToPath(startUrl));
-    while (dir !== path.parse(dir).root) {
-        if (fs.existsSync(path.join(dir, 'package.json'))) return dir;
-        dir = path.dirname(dir);
-    }
-    return process.cwd();
+  let dir = path.dirname(fileURLToPath(startUrl));
+  while (dir !== path.parse(dir).root) {
+    if (fs.existsSync(path.join(dir, 'package.json'))) return dir;
+    dir = path.dirname(dir);
+  }
+  return process.cwd();
 }
 
 const ROOT_DIR = findProjectRoot(import.meta.url);
 const IGNORE_LIST = new Set([
-    'node_modules',
-    'dist',
-    '.webpack',
-    '.git',
-    'logs',
+  'node_modules',
+  'dist',
+  '.webpack',
+  '.git',
+  'logs',
+  'aiKit',
 ]);
-const OUTPUT_FILE = 'project-structure.txt';
+const OUTPUT_FILE = 'project-structure.md';
 
 /**
  * Рекурсивно формирует строковое дерево директорий и файлов.
@@ -30,62 +31,59 @@ const OUTPUT_FILE = 'project-structure.txt';
  * @returns {string}
  */
 function generateTree(dir, prefix = '') {
-    let result = '';
-    let items = [];
+  let result = '';
+  let items = [];
+
+  try {
+    items = fs
+      .readdirSync(dir)
+      .filter((file) => !IGNORE_LIST.has(file))
+      .sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    console.error(
+      `[get-list-tree] Ошибка чтения директории ${dir}:`,
+      error.message,
+    );
+    return result;
+  }
+
+  items.forEach((file, index) => {
+    const filePath = path.join(dir, file);
+    const isLast = index === items.length - 1;
+    let isDirectory = false;
 
     try {
-        items = fs
-            .readdirSync(dir)
-            .filter((file) => !IGNORE_LIST.has(file))
-            .sort((a, b) => a.localeCompare(b));
-    } catch (error) {
-        console.error(
-            `[get-list-tree] Ошибка чтения директории ${dir}:`,
-            error.message,
-        );
-        return result;
+      isDirectory = fs.statSync(filePath).isDirectory();
+    } catch {
+      return;
     }
 
-    items.forEach((file, index) => {
-        const filePath = path.join(dir, file);
-        const isLast = index === items.length - 1;
-        let isDirectory = false;
+    result += `${prefix}${isLast ? '└── ' : '├── '}${file}\n`;
 
-        try {
-            isDirectory = fs.statSync(filePath).isDirectory();
-        } catch {
-            return;
-        }
+    if (isDirectory) {
+      result += generateTree(filePath, prefix + (isLast ? '    ' : '│   '));
+    }
+  });
 
-        result += `${prefix}${isLast ? '└── ' : '├── '}${file}\n`;
-
-        if (isDirectory) {
-            result += generateTree(
-                filePath,
-                prefix + (isLast ? '    ' : '│   '),
-            );
-        }
-    });
-
-    return result;
+  return result;
 }
 
 try {
-    const logsDir = path.join(ROOT_DIR, 'logs');
-    const outputPath = path.join(logsDir, OUTPUT_FILE);
+  const logsDir = path.join(ROOT_DIR, 'logs');
+  const outputPath = path.join(logsDir, OUTPUT_FILE);
 
-    fs.mkdirSync(logsDir, { recursive: true });
+  fs.mkdirSync(logsDir, { recursive: true });
 
-    const treeContent = `Структура проекта:\n${generateTree(ROOT_DIR)}`;
-    fs.writeFileSync(outputPath, treeContent, 'utf-8');
+  const treeContent = `\`\`\`text\n${generateTree(ROOT_DIR).trimEnd()}\n\`\`\`\n`;
+  fs.writeFileSync(outputPath, treeContent, 'utf-8');
 
-    console.log(
-        `[get-list-tree] Готово! Структура сохранена в: logs/${OUTPUT_FILE}`,
-    );
+  console.log(
+    `[get-list-tree] Готово! Структура сохранена в: logs/${OUTPUT_FILE}`,
+  );
 } catch (error) {
-    console.error(
-        '[get-list-tree] Критическая ошибка генерации дерева:',
-        error.message,
-    );
-    process.exit(1);
+  console.error(
+    '[get-list-tree] Критическая ошибка генерации дерева:',
+    error.message,
+  );
+  process.exit(1);
 }

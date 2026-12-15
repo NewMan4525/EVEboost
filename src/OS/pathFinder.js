@@ -1,46 +1,82 @@
 // ./src/OS/pathFinder.js
+import fs from 'node:fs';
 import path from 'node:path';
-import { app } from 'electron';
+import { isNonEmptyString } from '@/common/helpers.js';
 
 /**
- * Возвращает полный путь к папке userData или к конкретному файлу/подпапке внутри нее.
+ * Возвращает стартовую директорию по умолчанию, привязанную к расположению кода.
  *
- * @param {string} [targetFile=''] - Относительный путь к файлу или папке внутри userData.
- * @returns {string|null} Полный безопасный путь или null при ошибке.
+ * @returns {string} Абсолютный путь к стартовой директории.
  */
-export function getPathToData(targetFile = '') {
-    if (typeof targetFile !== 'string') {
-        console.error('[pathFinder] Некорректный тип параметра targetFile');
-        return null;
+function getDefaultBaseDir() {
+  if (isNonEmptyString(import.meta.dirname)) {
+    return import.meta.dirname;
+  }
+
+  return process.cwd();
+}
+
+/**
+ * Поднимается вверх от пути внутри asar/бандла до реальной директории программы.
+ *
+ * @param {string} targetPath - Исходный путь.
+ * @returns {string} Физический путь к папке приложения.
+ */
+function resolvePhysicalAppDir(targetPath) {
+  let current = path.resolve(targetPath);
+  const exeDir = path.dirname(process.execPath);
+  const isDevBinary =
+    path.basename(process.execPath).toLowerCase() === 'electron.exe';
+
+  while (current !== path.parse(current).root) {
+    const base = path.basename(current).toLowerCase();
+
+    if (base.endsWith('.asar') || base === 'resources') {
+      const parent = path.dirname(current);
+      return isDevBinary ? parent : exeDir;
     }
 
-    try {
-        const baseDir = path.resolve(app.getPath('userData'));
-        const trimmedTarget = targetFile.trim();
-
-        if (!trimmedTarget) {
-            return baseDir;
-        }
-
-        const resolvedTarget = path.resolve(baseDir, trimmedTarget);
-
-        // Защита от выхода за пределы директории userData
-        if (
-            resolvedTarget !== baseDir &&
-            !resolvedTarget.startsWith(baseDir + path.sep)
-        ) {
-            console.error(
-                `[pathFinder] Попытка доступа за пределы userData: ${targetFile}`,
-            );
-            return null;
-        }
-
-        return resolvedTarget;
-    } catch (error) {
-        console.error(
-            '[pathFinder] Ошибка получения пути userData:',
-            error.message,
-        );
-        return null;
+    if (isDevBinary && fs.existsSync(path.join(current, 'package.json'))) {
+      return current;
     }
+
+    current = path.dirname(current);
+  }
+
+  return exeDir;
+}
+
+/**
+ * Определяет абсолютный путь к корневой директории приложения на диске,
+ * независимо от того, в какую папку пользователь поместил программу.
+ *
+ * @param {{ basePath?: string }} [options={}] - Опциональный базовый путь (DI).
+ * @returns {{ ok: true, data: string } | { ok: false, error: string }} Результат поиска пути.
+ */
+export function pathFinder(options = {}) {
+  try {
+    const candidate = isNonEmptyString(options.basePath)
+      ? options.basePath
+      : getDefaultBaseDir();
+
+    const resolvedDir = resolvePhysicalAppDir(candidate);
+
+    if (!resolvedDir || !fs.existsSync(resolvedDir)) {
+      return {
+        ok: false,
+        error: 'Не удалось определить существующую директорию приложения',
+      };
+    }
+
+    return { ok: true, data: resolvedDir };
+  } catch (error) {
+    console.error('[OS:pathFinder] Ошибка определения пути приложения:', error);
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Неизвестная ошибка поиска пути',
+    };
+  }
 }

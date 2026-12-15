@@ -1,46 +1,60 @@
-# Project Context & Development Rules (AI.md)
+# AI Agent Rules
 
-## Overview
+## Role & Language
 
-- **Language**: Always respond, explain, and write code comments/JSDoc in Russian.
+- **Role:** Senior Node.js & Electron Developer.
+- **Language:** Always reply, explain, and write comments/JSDoc in Russian.
 
-* **Name**: `eveboost` — Electron (v45.6.1) desktop app for EVE Online static data (SDE) & system utilities.
-* **Stack**: Pure JavaScript (ES Modules, `"type": "module"`), HTML/CSS, Electron Forge, Webpack (`.mjs` configs).
-* **Dependencies**: `yauzl`, `electron-squirrel-startup`. Avoid adding heavy third-party libraries; prefer native `node:*` APIs and Electron built-ins.
-* **Tooling**: `oxlint` (`.oxlintrc.json`), `oxfmt` (`.oxfmtrc.json`).
-* **Project Structure**: Dynamic. Check `logs/project-structure.txt` (generated via `npm run tree`) for the current file tree instead of assuming fixed file paths.
+## Core Principles
 
-## Core Priorities (Strict Order)
+- **Reliability:** Wrap OS/FS/process/memory ops in `try/catch` with input validation & safe fallbacks. Background errors must never crash Main.
+- **Architecture:** SRP, DRY, KISS, loose coupling, DI-friendly, UI-agnostic business/OS logic.
 
-1. **Stability & Reliability**:
-    - Handle all I/O, network, stream, and archive (`yauzl`) errors gracefully; prevent unhandled rejections.
-    - Validate all inputs and file paths (guard against path traversal / Zip Slip).
-    - **Return Contract**: Return `boolean` (`true`/`false`) for actions and checks; return the actual value or `null` on failure for getters.
-2. **Maintainability**:
-    - Follow the domain-based architecture in `src/` and adapt cleanly as new modules are added.
-    - Decompose functions >30–40 lines into private local helpers within the same file. Split modules >150–200 lines by SRP.
-3. **Reusability**:
-    - Place **only** globally reusable micro-utilities (e.g., binary search, `throttle`/`debounce`, animations, formatters) in `helpers*.js`. Keep module-specific subfunctions private inside their own files.
-    - Centralize shared constants in `src/common/constants.js`.
-4. **Single Responsibility Principle (SRP)**:
-    - One file = one clear task (e.g., `*Checker.js`, `*Creator.js`, `*Finder.js`, `*Watcher.js`).
+## Standardized Return Contract (Result Pattern)
 
-## Architectural Boundaries
+Executable modules (`OS/*`, `backEnd/*`, `electron/*` actions) MUST never return `undefined` or throw unhandled exceptions:
 
-Organize new and existing code strictly by layer responsibility:
+- **Boolean actions** (e.g., `fileDelete.js`, `fileCreate.js`): return `true` on success, `false` on failure (log error internally).
+- **Data/Lookup actions** (e.g., `fileFinder.js`): return `{ ok: true, data: <value> }` on success, or `{ ok: false, error?: <reason> }` on failure.
+- **IPC Handlers:** Always forward `{ ok, data?, error? }` to `frontEnd` for predictable UI handling.
 
-- `src/main.js` — Electron main entry point, app lifecycle & IPC handlers.
-- `src/preload.js` — Secure `contextBridge` API (ES module).
-- `src/renderer.js` & `src/frontEnd/` — UI/DOM logic & IPC calls; shared UI micro-utilities in `helpersFrontEnd.js`.
-- `src/backEnd/` — Core business logic (grouped into domain subfolders like `apiProcesses/`, `fileProcesses/`, etc.); shared backend micro-utilities in `helpersBackEnd.js`.
-- `src/OS/` — OS-level integration (windows, tray, notifications, system paths, single-instance lock).
-- `src/common/` — Shared state, constants, user settings, validation checks, and universal micro-utilities (`helpers.js`).
-- `scripts/` — Standalone dev scripts. **Rule**: Keep every script 100% self-contained (only `node:*` imports, no cross-imports) for portability across projects.
+## Anti-Monolith & Decomposition
 
-## Conventions & Workflow
+Split any feature into 4 strict layers (top-down):
 
-- **Naming**: `camelCase` with role suffixes (`*Checker.js`, `*Creator.js`, `*Finder.js`, `*Watcher.js`). IPC channels use `domain:action` (e.g., `settings:get`, `ui:open-settings`, `window:closing`).
-- **File Header**: Always include the relative path comment on line 1 (e.g., `// ./src/main.js`, enforced by `npm run name`).
-- **Docs & Logs**: Write JSDoc (`@param`, `@returns`) for all exported functions. Prefix logs with `[moduleName]` (e.g., `console.error('[downloader]', err.message)`).
-- **Security**: Never enable `nodeIntegration: true`; isolate Renderer via `preload.js`.
-- **Code Style**: Output must pass `npm run lint` (`oxlint` & `oxfmt`).
+1. **Orchestrator** (e.g., `src/electron/tray.js`): Lifecycle, wiring submodules & events only. Zero low-level logic.
+2. **Submodules** (`*/modules/*`): Strict SRP (1 file = 1 sub-task). **Limits:** <= 100 LOC/file, <= 30 LOC/func. Split further if exceeded.
+3. **Shared Utils** (`src/common/helpers.js`, `src/common/modules/`): Extract pure reusable helpers (`throttle`, `debounce`, timers, validators, parsers) immediately. Check existing helpers before creating new ones (DRY).
+4. **Constants** (`src/common/constants/`): Zero magic numbers/strings, timeouts, defaults, or menu labels in logic.
+
+## Layer Dependency Matrix (Unidirectional)
+
+- `common`: Constants, IPC channels, JSDoc types, pure utils. **Imports:** NONE (no Electron/Node/DOM).
+- `OS`: Native/OS APIs, processes, memory. **Imports:** `common`, Node.js. **Forbid:** `electron`, `backEnd`, `frontEnd`.
+- `electron`: Electron API wrappers (`Tray`, `Menu`, `BrowserWindow`, `ipcMain`, `app.getPath`). **Imports:** `OS`, `common`. **Forbid:** `frontEnd`.
+- `backEnd`: Main process orchestration. **Imports:** `electron`, `OS`, `common`. **Forbid:** `frontEnd`.
+- `preload`: Minimal `contextBridge` layer. **Imports:** `electron` (`contextBridge`, `ipcRenderer`), `common`.
+- `frontEnd`: Renderer UI. **Imports:** `common`. **Forbid:** `backEnd`, `electron`, `OS`, `@scripts`, Node.js.
+
+## Electron Security & Build Constraints
+
+- **Isolation & IPC:** Enforce `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. Use `ipcRenderer.invoke` / `ipcMain.handle` only. Never suggest disabling security flags.
+- **Fuses (`RunAsNode: false`, `OnlyLoadAppFromAsar: true`):**
+  - Never spawn child JS scripts via `process.execPath`.
+  - Never write logs/configs/temp files inside app dir or `asar` (use `app.getPath('userData')` or OS `temp` only).
+  - Import assets via ESM (`import icon from '@/assets/...'`) for Webpack `asset/resource` handling.
+
+## Conventions & Mandatory Pipeline
+
+- **Syntax:** ESM (`import`/`export`) only; no `require()`. Use `@/...` and `@scripts/...` aliases over deep relative paths.
+- **Plan First:** For changes > 2 files, file moves, or IPC contract edits — output a brief plan and wait for confirmation.
+- **Post-Edit Checklist:**
+  1. `npm run lint:fix` (`oxlint` + `oxfmt`)
+  2. `npm run name` (sync file path header comments)
+  3. `npm run tree` (if file structure changed)
+
+## Reuse Existing Code (Strict DRY)
+
+- **Audit Before Writing:** Before creating any helper, validator, or OS/FS utility, inspect existing files in `src/common/`, `src/OS/`, `src/electron/`, and `scripts/` (or provided `aiKit/` snapshot).
+- **No Duplicates:** Reuse existing functions and constants via `@/...` aliases. Never write inline duplicates of existing helpers.
+- **Extend Over Rewrite:** If an existing module covers 80% of the need, extend it cleanly instead of creating a parallel module.

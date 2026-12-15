@@ -8,48 +8,49 @@ import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 const config = {
-    packagerConfig: {
-        asar: true,
-        icon: './src/assets/icon',
-    },
-    rebuildConfig: {},
-    makers: [
-        new MakerSquirrel({}),
-        new MakerZIP({}, ['darwin']),
-        new MakerRpm({}),
-        new MakerDeb({}),
-    ],
-    plugins: [
-        new AutoUnpackNativesPlugin({}),
-        new WebpackPlugin({
-            mainConfig: './webpack.main.config.mjs',
-            renderer: {
-                config: './webpack.renderer.config.mjs',
-                entryPoints: [
-                    {
-                        html: './src/index.html',
-                        js: './src/renderer.js',
-                        name: 'main_window',
-                        preload: {
-                            js: './src/preload.js',
-                        },
-                    },
-                ],
+  packagerConfig: {
+    asar: true,
+    icon: './src/assets/icon',
+  },
+  rebuildConfig: {},
+  makers: [
+    new MakerSquirrel({}),
+    new MakerZIP({}, ['darwin']),
+    new MakerRpm({}),
+    new MakerDeb({}),
+  ],
+  plugins: [
+    new AutoUnpackNativesPlugin({}),
+    new WebpackPlugin({
+      mainConfig: './webpack.main.config.mjs',
+      renderer: {
+        config: './webpack.renderer.config.mjs',
+        entryPoints: [
+          {
+            html: './src/frontEnd/index.html',
+            js: './src/frontEnd/renderer.js',
+            name: 'main_window',
+            preload: {
+              js: './src/preload.js',
+              config: './webpack.preload.config.mjs',
             },
-        }),
-        // Fuses are used to enable/disable various Electron functionality
-        // at package time, before code signing the application
-        new FusesPlugin({
-            version: FuseVersion.V1,
-            [FuseV1Options.RunAsNode]: false,
-            [FuseV1Options.EnableCookieEncryption]: true,
-            [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-            [FuseV1Options.EnableNodeCliInspectArguments]: false,
-            [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-            [FuseV1Options.OnlyLoadAppFromAsar]: true,
-        }),
-    ],
+          },
+        ],
+      },
+    }),
+
+    // Fuses are used to enable/disable various Electron functionality
+    // at package time, before code signing the application
+    new FusesPlugin({
+      version: FuseVersion.V1,
+      [FuseV1Options.RunAsNode]: false,
+      [FuseV1Options.EnableCookieEncryption]: true,
+      [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+      [FuseV1Options.OnlyLoadAppFromAsar]: true,
+    }),
+  ],
 };
 
 export default config;
-

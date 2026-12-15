@@ -1,105 +1,83 @@
 // ./src/main.js
-import { app, ipcMain, dialog } from 'electron';
+import { app } from 'electron';
 import started from 'electron-squirrel-startup';
-import { ensureSingleInstance } from './OS/singleInstance.js';
-import { initTray } from './OS/tray.js';
-import { createMainWindow } from './OS/window.js';
-import { showNotification } from './OS/notifications.js';
-import { main as startBackend } from './backEnd/index.js';
-import { firstRunCheck } from './common/firstRunCheck.js';
-import { getUserSettings, setSettings } from './common/userSettings.js';
+import { resolveAdminStartup } from '@/backEnd/adminState.js';
+import { getIsAdmin } from '@/common/modules/appState.js';
+import { acquireSingleInstanceLock } from '@/electron/singleInstance.js';
+import { registerIpcHandlers } from '@/electron/ipc.js';
+import { initTray, destroyTray } from '@/electron/tray.js';
+import { openMainWindow } from '@/electron/window.js';
+import { showSystemNotification } from '@/electron/notification.js';
+import { LIMITED_MODE_NOTICE } from '@/common/constants/adminConstants.js';
+import { runPrepareScenario } from '@/prepare.js';
+import { cleanupWorkspaceState } from '@/backEnd/modules/workspaceState.js';
+
+let isQuittingCleanupDone = false;
 
 /**
- * Регистрирует IPC-обработчики главного процесса.
+ * Инициализирует и запускает приложение после проверки прав и блокировки дублей.
  */
-function registerIpcHandlers() {
-    ipcMain.handle('settings:get', async () => {
-        try {
-            return await getUserSettings();
-        } catch (error) {
-            console.error('[main] Ошибка получения настроек:', error);
-            return null;
-        }
-    });
-
-    ipcMain.handle('settings:save', async (_event, updatedSettings) => {
-        try {
-            if (!updatedSettings || typeof updatedSettings !== 'object') {
-                return false;
-            }
-            return await setSettings(updatedSettings);
-        } catch (error) {
-            console.error('[main] Ошибка сохранения настроек:', error);
-            return false;
-        }
-    });
-
-    ipcMain.handle('dialog:select-folder', async () => {
-        try {
-            const result = await dialog.showOpenDialog({
-                properties: ['openDirectory'],
-            });
-            return result.canceled ? null : result.filePaths[0];
-        } catch (error) {
-            console.error('[main] Ошибка выбора директории:', error);
-            return null;
-        }
-    });
-
-    ipcMain.on('app:restart', () => {
-        app.relaunch();
-        app.exit(0);
-    });
-
-    ipcMain.on('app:quit', () => {
+async function bootstrap() {
+    // Завершаем процесс при установке/удалении через Squirrel (Windows)
+    if (started) {
         app.quit();
+        return;
+    }
+
+    // 1. Ранняя проверка прав администратора (до SingleInstanceLock и инициализации Chromium)
+    const adminStartup = await resolveAdminStartup();
+    if (adminStartup.data.shouldQuit) {
+        app.quit();
+        return;
+    }
+
+    // 2. Защита от повторного запуска
+    const isPrimaryInstance = acquireSingleInstanceLock(() => {
+        openMainWindow();
     });
-}
 
-/**
- * Инициализирует приложение после готовности Electron.
- */
-async function onAppReady() {
-    try {
-        const isFirstRun = await firstRunCheck();
+    if (!isPrimaryInstance) {
+        app.quit();
+        return;
+    }
 
-        if (isFirstRun) {
-            createMainWindow(true);
+    // 3. Основной процесс: поднимаем инфраструктуру Electron и запускаем сценарий prepare.js
+    await app.whenReady();
+
+    registerIpcHandlers();
+    initTray();
+
+    if (!getIsAdmin()) {
+        showSystemNotification(
+            LIMITED_MODE_NOTICE.TITLE,
+            LIMITED_MODE_NOTICE.BODY,
+        );
+    }
+
+    await runPrepareScenario();
+
+    // Не завершаем программу при закрытии index.html — оставляем работать в трее
+    app.on('window-all-closed', (event) => {
+        event.preventDefault();
+    });
+
+    app.on('before-quit', () => {
+        destroyTray();
+    });
+
+    // Гарантированная очистка временных файлов (appState.json, pidsList.json) перед завершением процесса
+    app.on('will-quit', (event) => {
+        if (isQuittingCleanupDone) {
+            return;
         }
 
-        await startBackend();
-        initTray();
-
-        showNotification('EVEboost', 'EVEboost запущен');
-    } catch (error) {
-        console.error('[main] Критическая ошибка при запуске:', error);
-    }
-}
-
-if (started) {
-    app.quit();
-} else {
-    const isPrimaryInstance = ensureSingleInstance(() => {
-        createMainWindow(true);
+        event.preventDefault();
+        cleanupWorkspaceState().finally(() => {
+            isQuittingCleanupDone = true;
+            app.quit();
+        });
     });
-
-    if (isPrimaryInstance) {
-        app.setAppUserModelId('EVEboost');
-        registerIpcHandlers();
-
-        app.whenReady()
-            .then(onAppReady)
-            .catch((error) => {
-                console.error('[main] Ошибка инициализации Electron:', error);
-            });
-
-        app.on('before-quit', () => {
-            showNotification('EVEboost', 'EVEboost завершен');
-        });
-
-        app.on('window-all-closed', (e) => {
-            e.preventDefault();
-        });
-    }
 }
+
+bootstrap();
 

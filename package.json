@@ -13,6 +13,7 @@
     },
     "main": ".webpack/main/index.cjs",
     "scripts": {
+        "start:admin": "powershell.exe -NoProfile -Command \"Start-Process cmd.exe -ArgumentList ('/c cd /d \"' + (Get-Location).Path + '\" && npm run start') -Verb RunAs\"",
         "start": "electron-forge start",
         "package": "electron-forge package",
         "make": "electron-forge make",
@@ -20,7 +21,9 @@
         "lint": "oxlint && oxfmt --check",
         "lint:fix": "oxlint --fix && oxfmt --write",
         "name": "node ./scripts/add-path-comment.js",
-        "tree": "node ./scripts/get-list-tree.js"
+        "tree": "node ./scripts/get-list-tree.js",
+        "kill": "powershell.exe -NoProfile -Command \"Start-Process taskkill -ArgumentList '/F','/IM','electron.exe' -Verb RunAs\"",
+        "kit": "npm run tree && node ./scripts/aiKit.js"
     },
     "devDependencies": {
         "@electron-forge/cli": "^8.0.1",

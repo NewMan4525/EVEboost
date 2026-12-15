@@ -1,22 +1,69 @@
+<!-- ./src/frontEnd/index.html -->
 <!doctype html>
-<html>
+<html lang="ru">
     <head>
         <meta charset="UTF-8" />
-        <title>EVEboost</title>
+        <title>eveboost</title>
     <script defer src="/main_window/index.js"></script></head>
     <body>
-        <h1>Main menu</h1>
-        <h4>System options</h4>
-        <input type="checkbox" id="#" />Создать ярлык на рабочем столе
-        <input type="checkbox" id="#" />Создать ярлык в меню пуск
-        <hr />
-        <h4>Programm options</h4>
-        <label for="path-input">path to folder</label>
-        <input id="path-input" type="text" />
-        <hr />
-        <h4>Actions</h4>
-        <button id="quit-btn">Завершить программу</button>
-        <button id="restart-btn">restart</button>
+        <main id="app">
+            <header class="app-header">
+                <h1>eveboost</h1>
+                <span id="admin-badge" class="status-badge">admin: ...</span>
+            </header>
+
+            <section id="settings-panel">
+                <h2>Настройки</h2>
+                <form id="settings-form">
+                    <div class="form-row">
+                        <label for="input-eve-path"
+                            >Путь к лаунчеру / папке EVE Online:</label
+                        >
+                        <input
+                            id="input-eve-path"
+                            type="text"
+                            placeholder="Не выбран"
+                        />
+                        <button id="btn-browse-eve" type="button">
+                            Обзор...
+                        </button>
+                    </div>
+                    <div class="form-row">
+                        <label>
+                            <input id="input-auto-update" type="checkbox" />
+                            Автоматическое обновление (autoUpdate)
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label>
+                            <input id="input-auto-launch" type="checkbox" />
+                            Автозапуск лаунчера EVE (autoLaunchEve)
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label for="input-try-zip"
+                            >Попыток загрузки архива (countTryLoadZip):</label
+                        >
+                        <input
+                            id="input-try-zip"
+                            type="number"
+                            min="1"
+                            max="20"
+                        />
+                    </div>
+                    <div class="form-actions">
+                        <button id="btn-save-settings" type="submit">
+                            Сохранить настройки
+                        </button>
+                        <span id="settings-status"></span>
+                    </div>
+                </form>
+            </section>
+
+            <footer class="app-footer">
+                <button id="btn-quit" type="button">Закрыть программу</button>
+            </footer>
+        </main>
     </body>
 </html>
 

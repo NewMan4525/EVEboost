@@ -1,0 +1,69 @@
+<!-- ./src/frontEnd/index.html -->
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8" />
+        <title>eveboost</title>
+    </head>
+    <body>
+        <main id="app">
+            <header class="app-header">
+                <h1>eveboost</h1>
+                <span id="admin-badge" class="status-badge">admin: ...</span>
+            </header>
+
+            <section id="settings-panel">
+                <h2>Настройки</h2>
+                <form id="settings-form">
+                    <div class="form-row">
+                        <label for="input-eve-path"
+                            >Путь к лаунчеру / папке EVE Online:</label
+                        >
+                        <input
+                            id="input-eve-path"
+                            type="text"
+                            placeholder="Не выбран"
+                        />
+                        <button id="btn-browse-eve" type="button">
+                            Обзор...
+                        </button>
+                    </div>
+                    <div class="form-row">
+                        <label>
+                            <input id="input-auto-update" type="checkbox" />
+                            Автоматическое обновление (autoUpdate)
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label>
+                            <input id="input-auto-launch" type="checkbox" />
+                            Автозапуск лаунчера EVE (autoLaunchEve)
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label for="input-try-zip"
+                            >Попыток загрузки архива (countTryLoadZip):</label
+                        >
+                        <input
+                            id="input-try-zip"
+                            type="number"
+                            min="1"
+                            max="20"
+                        />
+                    </div>
+                    <div class="form-actions">
+                        <button id="btn-save-settings" type="submit">
+                            Сохранить настройки
+                        </button>
+                        <span id="settings-status"></span>
+                    </div>
+                </form>
+            </section>
+
+            <footer class="app-footer">
+                <button id="btn-quit" type="button">Закрыть программу</button>
+            </footer>
+        </main>
+    </body>
+</html>
+
