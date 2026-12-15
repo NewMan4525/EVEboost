@@ -10,14 +10,14 @@ import trayIconAsset from '@/assets/icon.ico';
  * @returns {import('electron').NativeImage}
  */
 export function buildTrayIcon() {
-    const cleanAssetName = path.basename(trayIconAsset);
-    const iconPath = path.join(
-        app.getAppPath(),
-        '.webpack',
-        'main',
-        cleanAssetName,
-    );
-    return nativeImage.createFromPath(iconPath);
+  const cleanAssetName = path.basename(trayIconAsset);
+  const iconPath = path.join(
+    app.getAppPath(),
+    '.webpack',
+    'main',
+    cleanAssetName,
+  );
+  return nativeImage.createFromPath(iconPath);
 }
 
 /**
@@ -26,11 +26,10 @@ export function buildTrayIcon() {
  * @returns {Menu}
  */
 export function buildTrayContextMenu({ onQuit }) {
-    return Menu.buildFromTemplate([
-        {
-            label: TRAY_LABELS.QUIT_APP,
-            click: onQuit,
-        },
-    ]);
+  return Menu.buildFromTemplate([
+    {
+      label: TRAY_LABELS.QUIT_APP,
+      click: onQuit,
+    },
+  ]);
 }
-

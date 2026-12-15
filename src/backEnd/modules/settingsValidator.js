@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS } from '@/common/constants/defaultSettings.js';
  * @returns {value is Record<string, unknown>} true, если это plain object.
  */
 function isPlainObject(value) {
-    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**
@@ -20,34 +20,34 @@ function isPlainObject(value) {
  * @returns {{ ok: true } | { ok: false, error: string }} Результат проверки.
  */
 function validateAgainstSchema(target, schema, prefix = '') {
-    for (const [key, expectedValue] of Object.entries(schema)) {
-        const fieldPath = prefix ? `${prefix}.${key}` : key;
-        if (!(key in target)) {
-            return {
-                ok: false,
-                error: `Отсутствует обязательный ключ: ${fieldPath}`,
-            };
-        }
-
-        const actualValue = target[key];
-        if (isPlainObject(expectedValue)) {
-            if (!isPlainObject(actualValue)) {
-                return {
-                    ok: false,
-                    error: `Поле ${fieldPath} должно быть объектом`,
-                };
-            }
-            const nested = validateAgainstSchema(
-                actualValue,
-                expectedValue,
-                fieldPath,
-            );
-            if (!nested.ok) return nested;
-        } else if (typeof actualValue !== typeof expectedValue) {
-            return { ok: false, error: `Некорректный тип поля: ${fieldPath}` };
-        }
+  for (const [key, expectedValue] of Object.entries(schema)) {
+    const fieldPath = prefix ? `${prefix}.${key}` : key;
+    if (!(key in target)) {
+      return {
+        ok: false,
+        error: `Отсутствует обязательный ключ: ${fieldPath}`,
+      };
     }
-    return { ok: true };
+
+    const actualValue = target[key];
+    if (isPlainObject(expectedValue)) {
+      if (!isPlainObject(actualValue)) {
+        return {
+          ok: false,
+          error: `Поле ${fieldPath} должно быть объектом`,
+        };
+      }
+      const nested = validateAgainstSchema(
+        actualValue,
+        expectedValue,
+        fieldPath,
+      );
+      if (!nested.ok) return nested;
+    } else if (typeof actualValue !== typeof expectedValue) {
+      return { ok: false, error: `Некорректный тип поля: ${fieldPath}` };
+    }
+  }
+  return { ok: true };
 }
 
 /**
@@ -57,27 +57,27 @@ function validateAgainstSchema(target, schema, prefix = '') {
  * @returns {{ ok: true, data: Record<string, any> } | { ok: false, error: string }} Результат валидации.
  */
 export function validateUserSettings(data) {
-    if (!isPlainObject(data)) {
-        return {
-            ok: false,
-            error: 'Некорректная корневая структура settings.json',
-        };
-    }
+  if (!isPlainObject(data)) {
+    return {
+      ok: false,
+      error: 'Некорректная корневая структура settings.json',
+    };
+  }
 
-    const schemaCheck = validateAgainstSchema(data, DEFAULT_SETTINGS);
-    if (!schemaCheck.ok) {
-        return schemaCheck;
-    }
+  const schemaCheck = validateAgainstSchema(data, DEFAULT_SETTINGS);
+  if (!schemaCheck.ok) {
+    return schemaCheck;
+  }
 
-    if (
-        !Number.isInteger(data.system.countTryLoadZip) ||
-        data.system.countTryLoadZip < 1
-    ) {
-        return {
-            ok: false,
-            error: 'Поле system.countTryLoadZip должно быть целым числом >= 1',
-        };
-    }
+  if (
+    !Number.isInteger(data.system.countTryLoadZip) ||
+    data.system.countTryLoadZip < 1
+  ) {
+    return {
+      ok: false,
+      error: 'Поле system.countTryLoadZip должно быть целым числом >= 1',
+    };
+  }
 
-    return { ok: true, data };
+  return { ok: true, data };
 }

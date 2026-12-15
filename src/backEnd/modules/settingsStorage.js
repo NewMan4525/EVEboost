@@ -5,8 +5,8 @@ import { fileReader } from '@/OS/fileReader.js';
 import { parseJsonObject } from '@/backEnd/jsonValidator.js';
 import { validateUserSettings } from '@/backEnd/modules/settingsValidator.js';
 import {
-    resolveWorkspaceFilePaths,
-    writeSettingsFile,
+  resolveWorkspaceFilePaths,
+  writeSettingsFile,
 } from '@/backEnd/modules/workspaceFiles.js';
 import { EVE_ONLINE } from '@/common/constants/gameConstants.js';
 import { createDefaultSettings } from '@/common/constants/defaultSettings.js';
@@ -19,13 +19,13 @@ import { isNonEmptyString } from '@/common/helpers.js';
  * @returns {Promise<string>} Полный путь к exe лаунчера или пустая строка.
  */
 async function resolveDefaultEveLauncherPath() {
-    const localAppData = process.env.LOCALAPPDATA;
-    if (!isNonEmptyString(localAppData)) {
-        return '';
-    }
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!isNonEmptyString(localAppData)) {
+    return '';
+  }
 
-    const candidatePath = path.join(localAppData, EVE_ONLINE.LAUNCHER_REL_PATH);
-    return (await fileChecker(candidatePath)) ? candidatePath : '';
+  const candidatePath = path.join(localAppData, EVE_ONLINE.LAUNCHER_REL_PATH);
+  return (await fileChecker(candidatePath)) ? candidatePath : '';
 }
 
 /**
@@ -34,9 +34,9 @@ async function resolveDefaultEveLauncherPath() {
  * @returns {Promise<Record<string, any>>} Объект дефолтных настроек.
  */
 export async function buildInitialDefaultSettings() {
-    const defaults = createDefaultSettings();
-    defaults.system.eveFolderPath = await resolveDefaultEveLauncherPath();
-    return defaults;
+  const defaults = createDefaultSettings();
+  defaults.system.eveFolderPath = await resolveDefaultEveLauncherPath();
+  return defaults;
 }
 
 /**
@@ -46,17 +46,17 @@ export async function buildInitialDefaultSettings() {
  * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Итог чтения.
  */
 export async function readAndValidateSettings(settingsPath) {
-    const readResult = await fileReader(settingsPath);
-    if (!readResult.ok) {
-        return { ok: false, error: readResult.error };
-    }
+  const readResult = await fileReader(settingsPath);
+  if (!readResult.ok) {
+    return { ok: false, error: readResult.error };
+  }
 
-    const parsedResult = parseJsonObject(readResult.data);
-    if (!parsedResult.ok) {
-        return { ok: false, error: parsedResult.error };
-    }
+  const parsedResult = parseJsonObject(readResult.data);
+  if (!parsedResult.ok) {
+    return { ok: false, error: parsedResult.error };
+  }
 
-    return validateUserSettings(parsedResult.data);
+  return validateUserSettings(parsedResult.data);
 }
 
 /**
@@ -66,16 +66,16 @@ export async function readAndValidateSettings(settingsPath) {
  * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Итог записи.
  */
 export async function saveUserSettings(candidate) {
-    const validation = validateUserSettings(candidate);
-    if (!validation.ok) {
-        return { ok: false, error: validation.error };
-    }
+  const validation = validateUserSettings(candidate);
+  if (!validation.ok) {
+    return { ok: false, error: validation.error };
+  }
 
-    const workDir = getWorkDirPath();
-    if (!isNonEmptyString(workDir)) {
-        return { ok: false, error: 'Рабочая директория не инициализирована' };
-    }
+  const workDir = getWorkDirPath();
+  if (!isNonEmptyString(workDir)) {
+    return { ok: false, error: 'Рабочая директория не инициализирована' };
+  }
 
-    const { settingsPath } = resolveWorkspaceFilePaths(workDir);
-    return await writeSettingsFile(settingsPath, validation.data);
+  const { settingsPath } = resolveWorkspaceFilePaths(workDir);
+  return await writeSettingsFile(settingsPath, validation.data);
 }

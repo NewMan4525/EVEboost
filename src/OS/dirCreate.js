@@ -10,11 +10,11 @@ import { isNonEmptyString } from '@/common/helpers.js';
  * @returns {boolean} true, если путь валиден.
  */
 function isValidDirPath(dirPath) {
-    if (!isNonEmptyString(dirPath)) {
-        return false;
-    }
+  if (!isNonEmptyString(dirPath)) {
+    return false;
+  }
 
-    return !path.normalize(dirPath).toLowerCase().includes('.asar');
+  return !path.normalize(dirPath).toLowerCase().includes('.asar');
 }
 
 /**
@@ -24,19 +24,19 @@ function isValidDirPath(dirPath) {
  * @returns {Promise<boolean>} true при успехе, false при ошибке.
  */
 export async function dirCreate(dirPath) {
-    if (!isValidDirPath(dirPath)) {
-        console.error('[OS:dirCreate] Некорректный путь директории:', dirPath);
-        return false;
-    }
+  if (!isValidDirPath(dirPath)) {
+    console.error('[OS:dirCreate] Некорректный путь директории:', dirPath);
+    return false;
+  }
 
-    try {
-        await fs.mkdir(dirPath, { recursive: true });
-        return true;
-    } catch (error) {
-        console.error(
-            `[OS:dirCreate] Ошибка создания директории "${dirPath}":`,
-            error,
-        );
-        return false;
-    }
+  try {
+    await fs.mkdir(dirPath, { recursive: true });
+    return true;
+  } catch (error) {
+    console.error(
+      `[OS:dirCreate] Ошибка создания директории "${dirPath}":`,
+      error,
+    );
+    return false;
+  }
 }

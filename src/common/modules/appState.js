@@ -10,10 +10,10 @@ let runtimeState = null;
  * @param {boolean} value - Новое значение флага прав администратора.
  */
 export function setIsAdmin(value) {
-    isAdmin = Boolean(value);
-    if (runtimeState && typeof runtimeState === 'object') {
-        runtimeState.isAdmin = isAdmin;
-    }
+  isAdmin = Boolean(value);
+  if (runtimeState && typeof runtimeState === 'object') {
+    runtimeState.isAdmin = isAdmin;
+  }
 }
 
 /**
@@ -22,7 +22,7 @@ export function setIsAdmin(value) {
  * @returns {boolean} true, если процесс запущен с правами администратора.
  */
 export function getIsAdmin() {
-    return isAdmin;
+  return isAdmin;
 }
 
 /**
@@ -31,7 +31,7 @@ export function getIsAdmin() {
  * @param {string} dirPath - Абсолютный путь к рабочей директории.
  */
 export function setWorkDirPath(dirPath) {
-    workDirPath = typeof dirPath === 'string' ? dirPath : '';
+  workDirPath = typeof dirPath === 'string' ? dirPath : '';
 }
 
 /**
@@ -40,7 +40,7 @@ export function setWorkDirPath(dirPath) {
  * @returns {string} Путь к рабочей директории.
  */
 export function getWorkDirPath() {
-    return workDirPath;
+  return workDirPath;
 }
 
 /**
@@ -49,7 +49,7 @@ export function getWorkDirPath() {
  * @param {Record<string, unknown> | null} nextState - Объект состояния.
  */
 export function setRuntimeState(nextState) {
-    runtimeState = nextState ? { ...nextState } : null;
+  runtimeState = nextState ? { ...nextState } : null;
 }
 
 /**
@@ -58,6 +58,5 @@ export function setRuntimeState(nextState) {
  * @returns {Record<string, unknown> | null} Объект состояния или null.
  */
 export function getRuntimeState() {
-    return runtimeState ? { ...runtimeState } : null;
+  return runtimeState ? { ...runtimeState } : null;
 }
-

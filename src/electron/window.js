@@ -13,17 +13,17 @@ let pendingSettingsResolver = null;
  * @param {Record<string, any> | null} savedSettings - Сохранённые настройки или null при отмене.
  */
 export function resolvePendingSettings(savedSettings) {
-    if (!pendingSettingsResolver) {
-        return;
-    }
+  if (!pendingSettingsResolver) {
+    return;
+  }
 
-    const resolve = pendingSettingsResolver;
-    pendingSettingsResolver = null;
-    resolve(savedSettings);
+  const resolve = pendingSettingsResolver;
+  pendingSettingsResolver = null;
+  resolve(savedSettings);
 
-    if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.close();
-    }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.close();
+  }
 }
 
 /**
@@ -31,46 +31,46 @@ export function resolvePendingSettings(savedSettings) {
  * При закрытии окно полностью уничтожается из памяти.
  */
 export function openMainWindow() {
-    try {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-            if (mainWindow.isMinimized()) mainWindow.restore();
-            mainWindow.focus();
-            return;
-        }
-
-        mainWindow = createMainWindow();
-
-        mainWindow.once('ready-to-show', () => {
-            mainWindow?.show();
-        });
-
-        mainWindow.on('closed', () => {
-            mainWindow = null;
-            if (pendingSettingsResolver) {
-                const resolve = pendingSettingsResolver;
-                pendingSettingsResolver = null;
-                resolve(null);
-            }
-        });
-    } catch (error) {
-        console.error('[Window] Ошибка при открытии окна:', error);
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+      return;
     }
+
+    mainWindow = createMainWindow();
+
+    mainWindow.once('ready-to-show', () => {
+      mainWindow?.show();
+    });
+
+    mainWindow.on('closed', () => {
+      mainWindow = null;
+      if (pendingSettingsResolver) {
+        const resolve = pendingSettingsResolver;
+        pendingSettingsResolver = null;
+        resolve(null);
+      }
+    });
+  } catch (error) {
+    console.error('[Window] Ошибка при открытии окна:', error);
+  }
 }
 
 /**
  * Переключает видимость окна: открывает, если закрыто, или закрывает (уничтожает), если открыто.
  */
 export function toggleMainWindow() {
-    try {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.close();
-            return;
-        }
-
-        openMainWindow();
-    } catch (error) {
-        console.error('[Window] Ошибка при переключении окна:', error);
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.close();
+      return;
     }
+
+    openMainWindow();
+  } catch (error) {
+    console.error('[Window] Ошибка при переключении окна:', error);
+  }
 }
 
 /**
@@ -79,9 +79,8 @@ export function toggleMainWindow() {
  * @returns {Promise<Record<string, any> | null>} Сохранённые настройки или null, если окно закрыто крестиком.
  */
 export function openSettingsAndWait() {
-    return new Promise((resolve) => {
-        pendingSettingsResolver = resolve;
-        openMainWindow();
-    });
+  return new Promise((resolve) => {
+    pendingSettingsResolver = resolve;
+    openMainWindow();
+  });
 }
-

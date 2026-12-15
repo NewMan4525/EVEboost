@@ -9,28 +9,27 @@ import { isNonEmptyString } from '@/common/helpers.js';
  * @returns {{ ok: boolean, data?: string, error?: string }} Результат операции и расшифрованная строка.
  */
 export function decryptData(encryptedBase64) {
-    if (!isNonEmptyString(encryptedBase64)) {
-        const error =
-            'Передана пустая или некорректная строка для расшифровки.';
-        console.error('[dataDecryptor]', error);
-        return { ok: false, error };
-    }
+  if (!isNonEmptyString(encryptedBase64)) {
+    const error = 'Передана пустая или некорректная строка для расшифровки.';
+    console.error('[dataDecryptor]', error);
+    return { ok: false, error };
+  }
 
-    if (!safeStorage.isEncryptionAvailable()) {
-        const error = 'Системное шифрование safeStorage недоступно.';
-        console.error('[dataDecryptor]', error);
-        return { ok: false, error };
-    }
+  if (!safeStorage.isEncryptionAvailable()) {
+    const error = 'Системное шифрование safeStorage недоступно.';
+    console.error('[dataDecryptor]', error);
+    return { ok: false, error };
+  }
 
-    try {
-        const encryptedBuffer = Buffer.from(encryptedBase64, 'base64');
-        return {
-            ok: true,
-            data: safeStorage.decryptString(encryptedBuffer),
-        };
-    } catch (err) {
-        const error = `Ошибка при расшифровке данных: ${err.message}`;
-        console.error('[dataDecryptor]', error);
-        return { ok: false, error };
-    }
+  try {
+    const encryptedBuffer = Buffer.from(encryptedBase64, 'base64');
+    return {
+      ok: true,
+      data: safeStorage.decryptString(encryptedBuffer),
+    };
+  } catch (err) {
+    const error = `Ошибка при расшифровке данных: ${err.message}`;
+    console.error('[dataDecryptor]', error);
+    return { ok: false, error };
+  }
 }

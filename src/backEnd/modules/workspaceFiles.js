@@ -12,11 +12,11 @@ import { fileDelete } from '@/OS/fileDelete.js';
  * @returns {{ appStatePath: string, pidsListPath: string, settingsPath: string }} Объект путей.
  */
 export function resolveWorkspaceFilePaths(workDir) {
-    return {
-        appStatePath: path.join(workDir, WORKSPACE_FILES.APP_STATE),
-        pidsListPath: path.join(workDir, WORKSPACE_FILES.PIDS_LIST),
-        settingsPath: path.join(workDir, WORKSPACE_FILES.SETTINGS),
-    };
+  return {
+    appStatePath: path.join(workDir, WORKSPACE_FILES.APP_STATE),
+    pidsListPath: path.join(workDir, WORKSPACE_FILES.PIDS_LIST),
+    settingsPath: path.join(workDir, WORKSPACE_FILES.SETTINGS),
+  };
 }
 
 /**
@@ -26,10 +26,10 @@ export function resolveWorkspaceFilePaths(workDir) {
  * @returns {Promise<boolean>} true, если все файлы успешно удалены или отсутствовали.
  */
 export async function removeWorkspaceFiles(filePaths) {
-    const results = await Promise.all(
-        filePaths.map((targetPath) => fileDelete(targetPath)),
-    );
-    return results.every(Boolean);
+  const results = await Promise.all(
+    filePaths.map((targetPath) => fileDelete(targetPath)),
+  );
+  return results.every(Boolean);
 }
 
 /**
@@ -40,17 +40,17 @@ export async function removeWorkspaceFiles(filePaths) {
  * @returns {Promise<{ ok: true, data: Record<string, unknown> } | { ok: false, error: string }>} Итог записи.
  */
 export async function writeFreshAppState(appStatePath, params) {
-    const freshState = createDefaultAppState(params);
-    const serialized = JSON.stringify(freshState, null, 2);
-    const created = await fileCreate(appStatePath, serialized, {
-        overwrite: true,
-    });
+  const freshState = createDefaultAppState(params);
+  const serialized = JSON.stringify(freshState, null, 2);
+  const created = await fileCreate(appStatePath, serialized, {
+    overwrite: true,
+  });
 
-    if (!created) {
-        return { ok: false, error: 'Не удалось записать appState.json' };
-    }
+  if (!created) {
+    return { ok: false, error: 'Не удалось записать appState.json' };
+  }
 
-    return { ok: true, data: freshState };
+  return { ok: true, data: freshState };
 }
 
 /**
@@ -61,14 +61,14 @@ export async function writeFreshAppState(appStatePath, params) {
  * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Итог записи.
  */
 export async function writeSettingsFile(settingsPath, settings) {
-    const serialized = JSON.stringify(settings, null, 2);
-    const created = await fileCreate(settingsPath, serialized, {
-        overwrite: true,
-    });
+  const serialized = JSON.stringify(settings, null, 2);
+  const created = await fileCreate(settingsPath, serialized, {
+    overwrite: true,
+  });
 
-    if (!created) {
-        return { ok: false, error: 'Не удалось записать settings.json' };
-    }
+  if (!created) {
+    return { ok: false, error: 'Не удалось записать settings.json' };
+  }
 
-    return { ok: true, data: settings };
+  return { ok: true, data: settings };
 }

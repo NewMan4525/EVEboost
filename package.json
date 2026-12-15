@@ -23,7 +23,8 @@
         "name": "node ./scripts/add-path-comment.js",
         "tree": "node ./scripts/get-list-tree.js",
         "kill": "powershell.exe -NoProfile -Command \"Start-Process taskkill -ArgumentList '/F','/IM','electron.exe' -Verb RunAs\"",
-        "kit": "npm run tree && node ./scripts/aiKit.js"
+        "kit": "npm run tree && node ./scripts/aiKit.js",
+        "git": "node ./scripts/git-push.js"
     },
     "devDependencies": {
         "@electron-forge/cli": "^8.0.1",

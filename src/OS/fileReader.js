@@ -10,22 +10,18 @@ import { isNonEmptyString } from '@/common/helpers.js';
  * @returns {Promise<{ ok: true, data: string } | { ok: false, error: string }>} Результат чтения.
  */
 export async function fileReader(filePath, encoding = 'utf8') {
-    if (!isNonEmptyString(filePath)) {
-        return { ok: false, error: 'Передан некорректный путь к файлу' };
-    }
+  if (!isNonEmptyString(filePath)) {
+    return { ok: false, error: 'Передан некорректный путь к файлу' };
+  }
 
-    try {
-        const content = await fs.readFile(filePath, { encoding });
-        return { ok: true, data: content };
-    } catch (error) {
-        console.error(
-            `[OS:fileReader] Ошибка чтения файла "${filePath}":`,
-            error,
-        );
-        return {
-            ok: false,
-            error:
-                error instanceof Error ? error.message : 'Ошибка чтения файла',
-        };
-    }
+  try {
+    const content = await fs.readFile(filePath, { encoding });
+    return { ok: true, data: content };
+  } catch (error) {
+    console.error(`[OS:fileReader] Ошибка чтения файла "${filePath}":`, error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Ошибка чтения файла',
+    };
+  }
 }
