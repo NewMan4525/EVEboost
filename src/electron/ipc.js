@@ -47,8 +47,8 @@ export function registerIpcHandlers() {
   ipcMain.handle(IPC_CHANNELS.SETTINGS_SAVE, async (_event, rawSettings) => {
     const result = await saveUserSettings(rawSettings);
     if (result.ok) {
-      resolvePendingSettings(result.data);
-      if (settingsAppliedHandler) {
+      const isFirstRunWindow = resolvePendingSettings(result.data);
+      if (!isFirstRunWindow && settingsAppliedHandler) {
         await settingsAppliedHandler(result.data);
       }
     }

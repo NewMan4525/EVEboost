@@ -14,7 +14,7 @@ import { isNonEmptyString } from '@/common/helpers.js';
 export { saveUserSettings };
 
 /**
- * Загружает актуальные настройки с диска (для открытия формы из трея).
+ * Загружает актуальные настройки с диска (или формирует default, если файла ещё нет).
  *
  * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Объект настроек.
  */
@@ -64,17 +64,12 @@ export async function initUserSettings() {
       return await saveUserSettings(await buildInitialDefaultSettings());
     }
 
-    const createdResult = await saveUserSettings(
-      await buildInitialDefaultSettings(),
-    );
-    if (!createdResult.ok) {
-      return createdResult;
+    const savedFromUi = await openSettingsAndWait();
+    if (savedFromUi) {
+      return { ok: true, data: savedFromUi };
     }
 
-    const savedFromUi = await openSettingsAndWait();
-    return savedFromUi
-      ? await saveUserSettings(savedFromUi)
-      : await readAndValidateSettings(settingsPath);
+    return await saveUserSettings(await buildInitialDefaultSettings());
   } catch (error) {
     console.error('[userSettings] Ошибка инициализации настроек:', error);
     return {

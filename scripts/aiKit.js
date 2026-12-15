@@ -6,17 +6,28 @@ import path from 'node:path';
  * Список относительных путей файлов для включения в контекст.
  * @type {string[]}
  */
+const PROJECT_FILES = [
+  'src/common/helpers.js',
+  'src/common/constants/adminConstants.js',
+  'src/common/constants/appConstants.js',
+  'src/common/constants/defaultSettings.js',
+  'src/common/constants/gameConstants.js',
+  'src/common/constants/ipcConstants.js',
+];
+
 const DEFAULT_FILES = [
-  'package.json',
   'AI.md',
+  'package.json',
   'jsconfig.json',
+  'tsconfig.json',
+  'webpack.config.js',
   'forge.config.mjs',
   'webpack.main.config.mjs',
   'webpack.renderer.config.mjs',
   'webpack.rules.mjs',
   'webpack.preload.config.mjs',
   'logs/project-structure.md',
-];
+].concat(PROJECT_FILES);
 
 /**
  * Настройки выходного бандла.

@@ -11,10 +11,11 @@ let pendingSettingsResolver = null;
  * Завершает ожидание настройки при первом запуске и закрывает окно.
  *
  * @param {Record<string, any> | null} savedSettings - Сохранённые настройки или null при отмене.
+ * @returns {boolean} true, если это было окно первого запуска; иначе false.
  */
 export function resolvePendingSettings(savedSettings) {
   if (!pendingSettingsResolver) {
-    return;
+    return false;
   }
 
   const resolve = pendingSettingsResolver;
@@ -24,6 +25,8 @@ export function resolvePendingSettings(savedSettings) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.close();
   }
+
+  return true;
 }
 
 /**

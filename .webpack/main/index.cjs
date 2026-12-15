@@ -1827,33 +1827,35 @@
         __webpack_require__(
           /*! @/OS/fileChecker.js */ './src/OS/fileChecker.js',
         );
-      /* harmony import */ var _OS_fileReader_js__WEBPACK_IMPORTED_MODULE_2__ =
+      /* harmony import */ var _OS_fileDelete_js__WEBPACK_IMPORTED_MODULE_2__ =
+        __webpack_require__(/*! @/OS/fileDelete.js */ './src/OS/fileDelete.js');
+      /* harmony import */ var _OS_fileReader_js__WEBPACK_IMPORTED_MODULE_3__ =
         __webpack_require__(/*! @/OS/fileReader.js */ './src/OS/fileReader.js');
-      /* harmony import */ var _backEnd_jsonValidator_js__WEBPACK_IMPORTED_MODULE_3__ =
+      /* harmony import */ var _backEnd_jsonValidator_js__WEBPACK_IMPORTED_MODULE_4__ =
         __webpack_require__(
           /*! @/backEnd/jsonValidator.js */ './src/backEnd/jsonValidator.js',
         );
-      /* harmony import */ var _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_4__ =
+      /* harmony import */ var _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_5__ =
         __webpack_require__(
           /*! @/backEnd/modules/settingsValidator.js */ './src/backEnd/modules/settingsValidator.js',
         );
-      /* harmony import */ var _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_5__ =
+      /* harmony import */ var _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_6__ =
         __webpack_require__(
           /*! @/backEnd/modules/workspaceFiles.js */ './src/backEnd/modules/workspaceFiles.js',
         );
-      /* harmony import */ var _common_constants_gameConstants_js__WEBPACK_IMPORTED_MODULE_6__ =
+      /* harmony import */ var _common_constants_gameConstants_js__WEBPACK_IMPORTED_MODULE_7__ =
         __webpack_require__(
           /*! @/common/constants/gameConstants.js */ './src/common/constants/gameConstants.js',
         );
-      /* harmony import */ var _common_constants_defaultSettings_js__WEBPACK_IMPORTED_MODULE_7__ =
+      /* harmony import */ var _common_constants_defaultSettings_js__WEBPACK_IMPORTED_MODULE_8__ =
         __webpack_require__(
           /*! @/common/constants/defaultSettings.js */ './src/common/constants/defaultSettings.js',
         );
-      /* harmony import */ var _common_modules_appState_js__WEBPACK_IMPORTED_MODULE_8__ =
+      /* harmony import */ var _common_modules_appState_js__WEBPACK_IMPORTED_MODULE_9__ =
         __webpack_require__(
           /*! @/common/modules/appState.js */ './src/common/modules/appState.js',
         );
-      /* harmony import */ var _common_helpers_js__WEBPACK_IMPORTED_MODULE_9__ =
+      /* harmony import */ var _common_helpers_js__WEBPACK_IMPORTED_MODULE_10__ =
         __webpack_require__(
           /*! @/common/helpers.js */ './src/common/helpers.js',
         );
@@ -1868,7 +1870,7 @@
         const localAppData = process.env.LOCALAPPDATA;
         if (
           !(0,
-          _common_helpers_js__WEBPACK_IMPORTED_MODULE_9__.isNonEmptyString)(
+          _common_helpers_js__WEBPACK_IMPORTED_MODULE_10__.isNonEmptyString)(
             localAppData,
           )
         ) {
@@ -1877,7 +1879,7 @@
 
         const candidatePath = node_path__WEBPACK_IMPORTED_MODULE_0__.join(
           localAppData,
-          _common_constants_gameConstants_js__WEBPACK_IMPORTED_MODULE_6__
+          _common_constants_gameConstants_js__WEBPACK_IMPORTED_MODULE_7__
             .EVE_ONLINE.LAUNCHER_REL_PATH,
         );
         return (await (0,
@@ -1895,7 +1897,7 @@
        */
       async function buildInitialDefaultSettings() {
         const defaults = (0,
-        _common_constants_defaultSettings_js__WEBPACK_IMPORTED_MODULE_7__.createDefaultSettings)();
+        _common_constants_defaultSettings_js__WEBPACK_IMPORTED_MODULE_8__.createDefaultSettings)();
         defaults.system.eveFolderPath = await resolveDefaultEveLauncherPath();
         return defaults;
       }
@@ -1908,7 +1910,7 @@
        */
       async function readAndValidateSettings(settingsPath) {
         const readResult = await (0,
-        _OS_fileReader_js__WEBPACK_IMPORTED_MODULE_2__.fileReader)(
+        _OS_fileReader_js__WEBPACK_IMPORTED_MODULE_3__.fileReader)(
           settingsPath,
         );
         if (!readResult.ok) {
@@ -1916,7 +1918,7 @@
         }
 
         const parsedResult = (0,
-        _backEnd_jsonValidator_js__WEBPACK_IMPORTED_MODULE_3__.parseJsonObject)(
+        _backEnd_jsonValidator_js__WEBPACK_IMPORTED_MODULE_4__.parseJsonObject)(
           readResult.data,
         );
         if (!parsedResult.ok) {
@@ -1924,20 +1926,20 @@
         }
 
         return (0,
-        _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_4__.validateUserSettings)(
+        _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_5__.validateUserSettings)(
           parsedResult.data,
         );
       }
 
       /**
-       * Валидирует и перезаписывает файл settings.json на диске.
+       * Валидирует, удаляет устаревший settings.json (при наличии) и создаёт новый файл настроек.
        *
        * @param {Record<string, any>} candidate - Объект настроек для сохранения.
        * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Итог записи.
        */
       async function saveUserSettings(candidate) {
         const validation = (0,
-        _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_4__.validateUserSettings)(
+        _backEnd_modules_settingsValidator_js__WEBPACK_IMPORTED_MODULE_5__.validateUserSettings)(
           candidate,
         );
         if (!validation.ok) {
@@ -1945,10 +1947,10 @@
         }
 
         const workDir = (0,
-        _common_modules_appState_js__WEBPACK_IMPORTED_MODULE_8__.getWorkDirPath)();
+        _common_modules_appState_js__WEBPACK_IMPORTED_MODULE_9__.getWorkDirPath)();
         if (
           !(0,
-          _common_helpers_js__WEBPACK_IMPORTED_MODULE_9__.isNonEmptyString)(
+          _common_helpers_js__WEBPACK_IMPORTED_MODULE_10__.isNonEmptyString)(
             workDir,
           )
         ) {
@@ -1956,11 +1958,22 @@
         }
 
         const { settingsPath } = (0,
-        _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_5__.resolveWorkspaceFilePaths)(
+        _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_6__.resolveWorkspaceFilePaths)(
           workDir,
         );
+        if (
+          await (0,
+          _OS_fileChecker_js__WEBPACK_IMPORTED_MODULE_1__.fileChecker)(
+            settingsPath,
+          )
+        ) {
+          await (0, _OS_fileDelete_js__WEBPACK_IMPORTED_MODULE_2__.fileDelete)(
+            settingsPath,
+          );
+        }
+
         return await (0,
-        _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_5__.writeSettingsFile)(
+        _backEnd_modules_workspaceFiles_js__WEBPACK_IMPORTED_MODULE_6__.writeSettingsFile)(
           settingsPath,
           validation.data,
         );
@@ -2129,7 +2142,7 @@
       // ./src/backEnd/modules/userSettings.js
 
       /**
-       * Загружает актуальные настройки с диска (для открытия формы из трея).
+       * Загружает актуальные настройки с диска (или формирует default, если файла ещё нет).
        *
        * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Объект настроек.
        */
@@ -2230,26 +2243,17 @@
             );
           }
 
-          const createdResult = await (0,
+          const savedFromUi = await (0,
+          _electron_window_js__WEBPACK_IMPORTED_MODULE_5__.openSettingsAndWait)();
+          if (savedFromUi) {
+            return { ok: true, data: savedFromUi };
+          }
+
+          return await (0,
           _backEnd_modules_settingsStorage_js__WEBPACK_IMPORTED_MODULE_1__.saveUserSettings)(
             await (0,
             _backEnd_modules_settingsStorage_js__WEBPACK_IMPORTED_MODULE_1__.buildInitialDefaultSettings)(),
           );
-          if (!createdResult.ok) {
-            return createdResult;
-          }
-
-          const savedFromUi = await (0,
-          _electron_window_js__WEBPACK_IMPORTED_MODULE_5__.openSettingsAndWait)();
-          return savedFromUi
-            ? await (0,
-              _backEnd_modules_settingsStorage_js__WEBPACK_IMPORTED_MODULE_1__.saveUserSettings)(
-                savedFromUi,
-              )
-            : await (0,
-              _backEnd_modules_settingsStorage_js__WEBPACK_IMPORTED_MODULE_1__.readAndValidateSettings)(
-                settingsPath,
-              );
         } catch (error) {
           console.error('[userSettings] Ошибка инициализации настроек:', error);
           return {
@@ -3143,11 +3147,11 @@
               rawSettings,
             );
             if (result.ok) {
-              (0,
+              const isFirstRunWindow = (0,
               _electron_window_js__WEBPACK_IMPORTED_MODULE_4__.resolvePendingSettings)(
                 result.data,
               );
-              if (settingsAppliedHandler) {
+              if (!isFirstRunWindow && settingsAppliedHandler) {
                 await settingsAppliedHandler(result.data);
               }
             }
@@ -3557,10 +3561,11 @@
        * Завершает ожидание настройки при первом запуске и закрывает окно.
        *
        * @param {Record<string, any> | null} savedSettings - Сохранённые настройки или null при отмене.
+       * @returns {boolean} true, если это было окно первого запуска; иначе false.
        */
       function resolvePendingSettings(savedSettings) {
         if (!pendingSettingsResolver) {
-          return;
+          return false;
         }
 
         const resolve = pendingSettingsResolver;
@@ -3570,6 +3575,8 @@
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.close();
         }
+
+        return true;
       }
 
       /**

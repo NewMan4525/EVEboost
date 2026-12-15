@@ -20,6 +20,7 @@ const IGNORE_LIST = new Set([
   '.git',
   'logs',
   'aiKit',
+  'out',
 ]);
 const OUTPUT_FILE = 'project-structure.md';
 

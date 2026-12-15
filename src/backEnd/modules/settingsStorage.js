@@ -1,6 +1,7 @@
 // ./src/backEnd/modules/settingsStorage.js
 import path from 'node:path';
 import { fileChecker } from '@/OS/fileChecker.js';
+import { fileDelete } from '@/OS/fileDelete.js';
 import { fileReader } from '@/OS/fileReader.js';
 import { parseJsonObject } from '@/backEnd/jsonValidator.js';
 import { validateUserSettings } from '@/backEnd/modules/settingsValidator.js';
@@ -60,7 +61,7 @@ export async function readAndValidateSettings(settingsPath) {
 }
 
 /**
- * Валидирует и перезаписывает файл settings.json на диске.
+ * Валидирует, удаляет устаревший settings.json (при наличии) и создаёт новый файл настроек.
  *
  * @param {Record<string, any>} candidate - Объект настроек для сохранения.
  * @returns {Promise<{ ok: true, data: Record<string, any> } | { ok: false, error: string }>} Итог записи.
@@ -77,5 +78,9 @@ export async function saveUserSettings(candidate) {
   }
 
   const { settingsPath } = resolveWorkspaceFilePaths(workDir);
+  if (await fileChecker(settingsPath)) {
+    await fileDelete(settingsPath);
+  }
+
   return await writeSettingsFile(settingsPath, validation.data);
 }
