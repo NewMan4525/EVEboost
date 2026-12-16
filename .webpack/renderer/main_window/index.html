@@ -17,6 +17,38 @@
         <h2>Настройки</h2>
         <form id="settings-form">
           <div class="form-row">
+            <label>
+              <input id="input-auto-search-chars" type="checkbox" checked />
+              Авто поиск персонажей
+            </label>
+          </div>
+
+          <div id="sso-section" class="form-row">
+            <p id="sso-message"></p>
+
+            <div id="sso-found-controls" hidden>
+              <button id="btn-sso-authorize" type="button">
+                Авторизовать персонажей
+              </button>
+            </div>
+
+            <div id="sso-not-found-controls" hidden>
+              <label for="input-eve-settings-path"
+                >Путь к папке настроек пользователя:</label
+              >
+              <input
+                id="input-eve-settings-path"
+                type="text"
+                placeholder="C:\Users\{User}\AppData\Local\CCP\EVE\c_ccp_eve_tq_tranquility"
+              />
+              <button id="btn-browse-eve-settings" type="button">
+                Обзор...
+              </button>
+              <button id="btn-sso-scan" type="button">Найти персонажей</button>
+            </div>
+          </div>
+
+          <div class="form-row">
             <label for="input-eve-path"
               >Путь к лаунчеру / папке EVE Online:</label
             >
@@ -49,6 +81,7 @@
               >
             </label>
           </div>
+
           <div class="form-actions">
             <button id="btn-save-settings" type="submit">
               Сохранить настройки

@@ -6,16 +6,17 @@ import { fileCreate } from '@/OS/fileCreate.js';
 import { fileDelete } from '@/OS/fileDelete.js';
 
 /**
- * Возвращает абсолютные пути к файлам в рабочей директории.
+ * Возвращает абсолютные пути к рабочим файлам приложения в заданной директории.
  *
- * @param {string} workDir - Путь к рабочей директории.
- * @returns {{ appStatePath: string, pidsListPath: string, settingsPath: string }} Объект путей.
+ * @param {string} workDir - Абсолютный путь к рабочей директории.
+ * @returns {{ appStatePath: string, pidsListPath: string, settingsPath: string, tokensPath: string }}
  */
 export function resolveWorkspaceFilePaths(workDir) {
   return {
     appStatePath: path.join(workDir, WORKSPACE_FILES.APP_STATE),
     pidsListPath: path.join(workDir, WORKSPACE_FILES.PIDS_LIST),
     settingsPath: path.join(workDir, WORKSPACE_FILES.SETTINGS),
+    tokensPath: path.join(workDir, WORKSPACE_FILES.TOKENS),
   };
 }
 

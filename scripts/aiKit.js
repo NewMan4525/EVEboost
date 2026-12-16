@@ -11,6 +11,7 @@ const PROJECT_FILES = [
   'src/common/constants/adminConstants.js',
   'src/common/constants/appConstants.js',
   'src/common/constants/defaultSettings.js',
+  'src/common/constants/esiConstants.js',
   'src/common/constants/gameConstants.js',
   'src/common/constants/ipcConstants.js',
 ];

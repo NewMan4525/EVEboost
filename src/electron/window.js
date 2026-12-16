@@ -13,6 +13,12 @@ let activeSdePrompt = null;
 /** @type {((decision: 'accept' | 'deny') => void) | null} */
 let pendingSdeResolver = null;
 
+/** @type {{ characters: Array<{ charName: string, charId: number }> } | null} */
+let activeSsoPrompt = null;
+
+/** @type {((decision: 'accept' | 'deny') => void) | null} */
+let pendingSsoResolver = null;
+
 /**
  * Завершает ожидание настройки при первом запуске и закрывает окно.
  *
@@ -47,6 +53,24 @@ export function resolvePendingSdePrompt(decision, shouldClose = false) {
 }
 
 /**
+ * Завершает ожидание выбора пользователя по авторизации EVE SSO.
+ *
+ * @param {'accept' | 'deny'} decision - Выбор пользователя.
+ * @param {boolean} [shouldClose=false] - Закрывать ли окно сразу.
+ */
+export function resolvePendingSsoPrompt(decision, shouldClose = false) {
+  activeSsoPrompt = null;
+  if (pendingSsoResolver) {
+    const resolve = pendingSsoResolver;
+    pendingSsoResolver = null;
+    resolve(decision);
+  }
+  if (shouldClose && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.close();
+  }
+}
+
+/**
  * Возвращает текущий активный запрос SDE для формы.
  *
  * @returns {{ mode: 'download' | 'retry', message: string } | null} Данные запроса или null.
@@ -56,7 +80,16 @@ export function getActiveSdePrompt() {
 }
 
 /**
- * Отправляет статус прогресса SDE в открытое окно.
+ * Возвращает текущий активный запрос EVE SSO для формы.
+ *
+ * @returns {{ characters: Array<{ charName: string, charId: number }> } | null} Данные запроса или null.
+ */
+export function getActiveSsoPrompt() {
+  return activeSsoPrompt;
+}
+
+/**
+ * Отправляет статус прогресса в открытое окно.
  *
  * @param {string} channel - Имя IPC-канала.
  * @param {unknown} payload - Передаваемые данные.
@@ -64,6 +97,15 @@ export function getActiveSdePrompt() {
 export function sendToMainWindow(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
+  }
+}
+
+/**
+ * Закрывает главное окно настроек, если оно открыто.
+ */
+export function closeMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.close();
   }
 }
 
@@ -84,6 +126,7 @@ export function openMainWindow() {
       mainWindow = null;
       resolvePendingSettings(null);
       resolvePendingSdePrompt('deny', false);
+      resolvePendingSsoPrompt('deny', false);
     });
   } catch (error) {
     console.error('[Window] Ошибка при открытии окна:', error);
@@ -127,6 +170,20 @@ export function openSdePromptAndWait(prompt) {
   return new Promise((resolve) => {
     activeSdePrompt = prompt;
     pendingSdeResolver = resolve;
+    openMainWindow();
+  });
+}
+
+/**
+ * Открывает окно в режиме подтверждения авторизации EVE SSO и ждёт выбора пользователя.
+ *
+ * @param {{ characters: Array<{ charName: string, charId: number }> }} prompt - Найденные персонажи.
+ * @returns {Promise<'accept' | 'deny'>} Выбор пользователя (закрытие -> 'deny').
+ */
+export function openSsoPromptAndWait(prompt) {
+  return new Promise((resolve) => {
+    activeSsoPrompt = prompt;
+    pendingSsoResolver = resolve;
     openMainWindow();
   });
 }

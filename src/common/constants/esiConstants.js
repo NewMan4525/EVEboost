@@ -28,4 +28,19 @@ export const SDE_STORAGE = Object.freeze({
   DOWNLOAD_TIMEOUT_MULTIPLIER: 6,
 });
 
-//https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-3772124-jsonl.zip
+const ESI_HOST = ['esi', 'evetech', 'net'].join('.');
+const SSO_HOST = ['login', 'eveonline', 'com'].join('.');
+
+export const ESI_API = Object.freeze({
+  HOST: ESI_HOST,
+  NAMES_URL: `https://${ESI_HOST}/latest/universe/names/`,
+  CHARACTER_CATEGORY: 'character',
+  DEFAULT_TIMEOUT_MS: 10000,
+});
+
+export const EVE_SSO_ENDPOINTS = Object.freeze({
+  AUTHORIZE_URL: `https://${SSO_HOST}/v2/oauth/authorize/`,
+  TOKEN_URL: `https://${SSO_HOST}/v2/oauth/token`,
+  AUTH_TIMEOUT_MS: 180000,
+  EXPIRY_BUFFER_SEC: 60,
+});

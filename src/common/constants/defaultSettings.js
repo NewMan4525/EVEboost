@@ -39,11 +39,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   system: Object.freeze({
     autoLaunchEve: true,
     autoUpdate: true,
+    autoSearchChars: true,
     countTryLoadZip: 3,
     esiTimeoutMs: 10000,
     duplicateExitDelayMs: 1500,
     eveFolderPath: '',
+    eveSettingsPath: '',
   }),
+
   sde: Object.freeze({
     etag: '',
     buildNumber: 0,

@@ -4,13 +4,13 @@ import path from 'node:path';
 import { isNonEmptyString } from '@/common/helpers.js';
 
 /**
- * Возвращает стартовую директорию по умолчанию, привязанную к расположению кода.
+ * Возвращает стартовую директорию по умолчанию (совместимо с CJS-бандлом Webpack).
  *
  * @returns {string} Абсолютный путь к стартовой директории.
  */
 function getDefaultBaseDir() {
-  if (isNonEmptyString(import.meta.dirname)) {
-    return import.meta.dirname;
+  if (typeof __dirname !== 'undefined' && isNonEmptyString(__dirname)) {
+    return __dirname;
   }
 
   return process.cwd();
