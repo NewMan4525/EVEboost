@@ -38,7 +38,15 @@
             <label for="input-try-zip"
               >Попыток загрузки архива (countTryLoadZip):</label
             >
-            <input id="input-try-zip" type="number" min="1" max="20" />
+            <input id="input-try-zip" type="number" min="0" max="20" />
+          </div>
+          <div id="sde-prompt-row" class="form-row" hidden>
+            <label>
+              <input id="input-sde-consent" type="checkbox" checked />
+              <span id="sde-prompt-label"
+                >Скачать статические данные EVE Online (SDE)</span
+              >
+            </label>
           </div>
           <div class="form-actions">
             <button id="btn-save-settings" type="submit">

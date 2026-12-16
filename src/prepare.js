@@ -1,6 +1,8 @@
 // ./src/prepare.js
 import { initWorkspaceState } from '@/backEnd/modules/workspaceState.js';
 import { initUserSettings } from '@/backEnd/modules/userSettings.js';
+import { syncStaticData } from '@/backEnd/modules/sdeSync.js';
+import { getSdeIsAvailable } from '@/common/modules/appState.js';
 import { setOnSettingsApplied } from '@/electron/ipc.js';
 
 /**
@@ -9,8 +11,11 @@ import { setOnSettingsApplied } from '@/electron/ipc.js';
  * @param {Record<string, any>} settings - Валидный объект настроек.
  */
 async function applyUserSettings(settings) {
-  // Здесь передаём settings в модули (preload, location, cpu, logging и т.д.)
-  console.info('[prepare] Применены настройки пользователя:', settings.system);
+  console.info('[prepare] Применены настройки пользователя:', {
+    system: settings.system,
+    sde: settings.sde,
+    sdeIsAvailable: getSdeIsAvailable(),
+  });
 }
 
 /**
@@ -41,8 +46,12 @@ export async function runPrepareScenario() {
       return false;
     }
 
-    // 3. Применение настроек и подписка на их обновление из окна настроек
-    await applyUserSettings(settingsResult.data);
+    // 3. Проверка актуальности статических данных (SDE)
+    const sdeResult = await syncStaticData(settingsResult.data);
+    const activeSettings = sdeResult.ok ? sdeResult.data : settingsResult.data;
+
+    // 4. Применение актуальных настроек и подписка на их обновление из окна настроек
+    await applyUserSettings(activeSettings);
     setOnSettingsApplied(applyUserSettings);
 
     return true;

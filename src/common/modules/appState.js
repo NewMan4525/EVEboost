@@ -2,6 +2,7 @@
 
 let isAdmin = false;
 let workDirPath = '';
+let sdeIsAvailable = false;
 let runtimeState = null;
 
 /**
@@ -41,6 +42,24 @@ export function setWorkDirPath(dirPath) {
  */
 export function getWorkDirPath() {
   return workDirPath;
+}
+
+/**
+ * Сохраняет флаг доступности статических данных SDE в памяти.
+ *
+ * @param {boolean} value - true, если SDE готовы к работе.
+ */
+export function setSdeIsAvailable(value) {
+  sdeIsAvailable = Boolean(value);
+}
+
+/**
+ * Возвращает статус доступности статических данных SDE.
+ *
+ * @returns {boolean} true, если SDE доступны.
+ */
+export function getSdeIsAvailable() {
+  return sdeIsAvailable;
 }
 
 /**

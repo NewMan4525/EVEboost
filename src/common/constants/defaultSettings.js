@@ -44,6 +44,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
     duplicateExitDelayMs: 1500,
     eveFolderPath: '',
   }),
+  sde: Object.freeze({
+    etag: '',
+    buildNumber: 0,
+  }),
   logging: Object.freeze({
     enabled: true,
     fileName: 'eveboost.log',

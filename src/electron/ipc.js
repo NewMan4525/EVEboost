@@ -6,7 +6,11 @@ import {
   loadCurrentSettings,
   saveUserSettings,
 } from '@/backEnd/modules/userSettings.js';
-import { resolvePendingSettings } from '@/electron/window.js';
+import {
+  getActiveSdePrompt,
+  resolvePendingSdePrompt,
+  resolvePendingSettings,
+} from '@/electron/window.js';
 
 /** @type {((settings: Record<string, any>) => void | Promise<void>) | null} */
 let settingsAppliedHandler = null;
@@ -14,7 +18,7 @@ let settingsAppliedHandler = null;
 /**
  * Регистрирует обработчик повторного применения настроек после сохранения из UI.
  *
- * @param {(settings: Record<string, any>) => void | Promise<void>} handler - Функция применения настроек.
+ * @param {(settings: Record<string, any>) => void | Promise<void>} handler - Функция применения.
  */
 export function setOnSettingsApplied(handler) {
   settingsAppliedHandler = handler;
@@ -24,18 +28,12 @@ export function setOnSettingsApplied(handler) {
  * Регистрирует IPC-обработчики главного процесса.
  */
 export function registerIpcHandlers() {
-  ipcMain.handle(IPC_CHANNELS.APP_QUIT, () => {
-    app.quit();
-  });
+  ipcMain.handle(IPC_CHANNELS.APP_QUIT, () => app.quit());
 
   ipcMain.handle(IPC_CHANNELS.APP_GET_ADMIN_STATUS, () => {
     try {
       return { ok: true, data: { isAdmin: getIsAdmin() } };
     } catch (error) {
-      console.error(
-        '[ipc] Ошибка при получении статуса администратора:',
-        error,
-      );
       return { ok: false, error: error.message };
     }
   });
@@ -62,13 +60,22 @@ export function registerIpcHandlers() {
         properties: ['openFile', 'openDirectory'],
         filters: [{ name: 'Исполняемые файлы', extensions: ['exe'] }],
       });
-      if (result.canceled || result.filePaths.length === 0) {
-        return { ok: true, data: null };
-      }
-      return { ok: true, data: result.filePaths[0] };
+      return {
+        ok: true,
+        data: result.canceled ? null : (result.filePaths[0] ?? null),
+      };
     } catch (error) {
-      console.error('[ipc] Ошибка выбора пути к EVE Online:', error);
       return { ok: false, error: error.message };
     }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.SDE_GET_PROMPT, () => {
+    return { ok: true, data: getActiveSdePrompt() };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.SDE_SUBMIT_DECISION, (_event, decision) => {
+    const normalized = decision === 'accept' ? 'accept' : 'deny';
+    resolvePendingSdePrompt(normalized, normalized === 'deny');
+    return { ok: true, data: normalized };
   });
 }

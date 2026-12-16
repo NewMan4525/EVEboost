@@ -41,21 +41,12 @@ async function bootstrap() {
     return;
   }
 
-  // 3. Основной процесс: поднимаем инфраструктуру Electron и запускаем сценарий prepare.js
+  // 3. Основной процесс: поднимаем инфраструктуру Electron до любых окон
   await app.whenReady();
-
-  registerIpcHandlers();
-  initTray();
-
-  if (!getIsAdmin()) {
-    showSystemNotification(LIMITED_MODE_NOTICE.TITLE, LIMITED_MODE_NOTICE.BODY);
-  }
-
-  await runPrepareScenario();
 
   // Не завершаем программу при закрытии index.html — оставляем работать в трее
   app.on('window-all-closed', (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
   });
 
   app.on('before-quit', () => {
@@ -74,6 +65,15 @@ async function bootstrap() {
       app.quit();
     });
   });
+
+  registerIpcHandlers();
+  initTray();
+
+  if (!getIsAdmin()) {
+    showSystemNotification(LIMITED_MODE_NOTICE.TITLE, LIMITED_MODE_NOTICE.BODY);
+  }
+
+  await runPrepareScenario();
 }
 
 bootstrap();

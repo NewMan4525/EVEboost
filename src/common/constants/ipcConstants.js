@@ -9,4 +9,7 @@ export const IPC_CHANNELS = Object.freeze({
   SETTINGS_GET: 'settings:get',
   SETTINGS_SAVE: 'settings:save',
   SETTINGS_SELECT_EVE_PATH: 'settings:select-eve-path',
+  SDE_GET_PROMPT: 'sde:get-prompt',
+  SDE_SUBMIT_DECISION: 'sde:submit-decision',
+  SDE_STATUS_UPDATE: 'sde:status-update',
 });
