@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Список относительных путей файлов для включения в контекст.
+ * Список относительных путей файлов или папок для включения в контекст.
  * @type {string[]}
  */
 const PROJECT_FILES = [];
@@ -20,7 +20,7 @@ const OUTPUT_CONFIG = {
 };
 
 /**
- * Разбирает аргументы командной строки (имя бандла и список файлов).
+ * Разбирает аргументы командной строки (имя бандла и список путей).
  *
  * @param {string[]} [argv=process.argv.slice(2)] - Аргументы CLI.
  * @returns {{ bundleName: string, files: string[] }} Конфигурация сборки.
@@ -43,6 +43,43 @@ function parseCliArgs(argv = process.argv.slice(2)) {
   const base = onlyCustom ? [] : DEFAULT_FILES;
   const files = [...new Set([...base, ...extraFiles])];
   return { bundleName, files };
+}
+
+/**
+ * Рекурсивно разворачивает папки и фильтрует существующие файлы.
+ *
+ * @param {string} rootDir - Корень проекта.
+ * @param {string[]} targetPaths - Список относительных путей к файлам или папкам.
+ * @returns {string[]} Плоский список уникальных относительных путей к файлам.
+ */
+function resolveTargetFiles(rootDir, targetPaths) {
+  const collected = [];
+
+  function walk(relPath) {
+    const fullPath = path.resolve(rootDir, relPath);
+
+    if (!fs.existsSync(fullPath)) {
+      console.warn(`[aiKit] Пропущен (не найден): ${relPath}`);
+      return;
+    }
+
+    const stat = fs.statSync(fullPath);
+
+    if (stat.isDirectory()) {
+      const entries = fs.readdirSync(fullPath);
+      for (const entry of entries) {
+        walk(path.join(relPath, entry));
+      }
+    } else if (stat.isFile()) {
+      collected.push(relPath.replace(/^\.\//, '').replaceAll('\\', '/'));
+    }
+  }
+
+  for (const target of targetPaths) {
+    walk(target);
+  }
+
+  return [...new Set(collected)];
 }
 
 /**
@@ -99,12 +136,12 @@ function formatFileSection(rootDir, relPath) {
 /**
  * Собирает файлы проекта в компактный бандл aiKit/<bundleName>.
  *
- * @param {string[]} [files=DEFAULT_FILES] - Список относительных путей.
+ * @param {string[]} [targets=DEFAULT_FILES] - Список относительных путей (файлы и папки).
  * @param {string} [bundleName=OUTPUT_CONFIG.bundleName] - Имя выходного файла.
  * @returns {{ ok: boolean, included: number, total: number }} Итог сборки.
  */
 export function buildAiKit(
-  files = DEFAULT_FILES,
+  targets = DEFAULT_FILES,
   bundleName = OUTPUT_CONFIG.bundleName,
 ) {
   const rootDir = process.cwd();
@@ -114,23 +151,24 @@ export function buildAiKit(
     fs.mkdirSync(outDir, { recursive: true });
   } catch (error) {
     console.error(`[aiKit] Ошибка создания папки ${outDir}:`, error.message);
-    return { ok: false, included: 0, total: files.length };
+    return { ok: false, included: 0, total: 0 };
   }
 
-  const sections = files
+  const resolvedFiles = resolveTargetFiles(rootDir, targets);
+  const sections = resolvedFiles
     .map((file) => formatFileSection(rootDir, file))
     .filter(Boolean);
   const bundlePath = path.join(outDir, bundleName);
 
   fs.writeFileSync(bundlePath, `${sections.join('\n')}\n`, 'utf8');
   console.log(
-    `[aiKit] Готово: ${sections.length}/${files.length} файлов -> ${OUTPUT_CONFIG.dirName}/${bundleName}`,
+    `[aiKit] Готово: ${sections.length}/${resolvedFiles.length} файлов -> ${OUTPUT_CONFIG.dirName}/${bundleName}`,
   );
 
   return {
-    ok: sections.length === files.length,
+    ok: sections.length === resolvedFiles.length,
     included: sections.length,
-    total: files.length,
+    total: resolvedFiles.length,
   };
 }
 

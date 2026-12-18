@@ -22,7 +22,7 @@
     "lint:fix": "oxlint --fix && oxfmt --write",
     "kill": "powershell.exe -NoProfile -Command \"Start-Process taskkill -ArgumentList '/F','/IM','electron.exe' -Verb RunAs\"",
     "ai-Kit-context": "node ./scripts/aiKit.js -- --out=context.md AI.md package.json jsconfig.json tsconfig.json webpack.config.js forge.config.mjs webpack.main.config.mjs webpack.renderer.config.mjs webpack.rules.mjs webpack.preload.config.mjs",
-    "ai-Kit-project": "node ./scripts/get-list-tree.js && node ./scripts/aiKit.js -- --out=project.md src/common/constants/ipcConstants.js src/common/constants/gameConstants.js src/common/constants/esiConstants.js src/common/constants/defaultSettings.js src/common/constants/appConstants.js src/common/constants/adminConstants.js src/common/helpers.js logs/project-structure.md",
+    "ai-Kit-project": "node ./scripts/get-list-tree.js && node ./scripts/aiKit.js -- --out=project.md src/common/constants/ src/common/helpers.js logs/project-structure.md",
     "git": "node ./scripts/git-push.js",
     "format": "node ./scripts/get-list-tree.js && node ./scripts/add-path-comment.js && npm run lint:fix && node ./scripts/fix-imports.js"
   },
