@@ -7,7 +7,7 @@ import { getCharsName } from '@/backEnd/modules/getCharsName.js';
 import {
   ensureTokensFile,
   syncDiscoveredCharacters,
-} from '@/backEnd/modules/tokensStorage.js';
+} from '@/backEnd/tokensStorage.js';
 
 /**
  * Проверяет tokens.json, находит персонажей на ПК, записывает новых с token: null

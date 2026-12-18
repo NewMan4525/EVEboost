@@ -4,7 +4,7 @@ import { dirCreate } from '@/OS/dirCreate.js';
 import { dirRemove } from '@/OS/dirRemove.js';
 import { fileDelete } from '@/OS/fileDelete.js';
 import { extractZipArchive } from '@/OS/zipExtractor.js';
-import { saveUserSettings } from '@/backEnd/modules/settingsStorage.js';
+import { saveUserSettings } from '@/backEnd/settingsStorage.js';
 import {
   checkSdeLibrariesValid,
   rebuildSdeLibraries,

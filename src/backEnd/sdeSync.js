@@ -1,4 +1,4 @@
-// ./src/backEnd/modules/sdeSync.js
+// ./src/backEnd/sdeSync.js
 import { findSdeDirectory } from '@/OS/dirFinder.js';
 import {
   buildSdeZipUrl,

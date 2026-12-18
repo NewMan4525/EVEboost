@@ -15,8 +15,8 @@ const DEFAULT_FILES = [].concat(PROJECT_FILES);
  * @type {{ dirName: string, bundleName: string }}
  */
 const OUTPUT_CONFIG = {
-    dirName: 'aiKit',
-    bundleName: 'context.md',
+  dirName: 'aiKit',
+  bundleName: 'context.md',
 };
 
 /**
@@ -26,23 +26,23 @@ const OUTPUT_CONFIG = {
  * @returns {{ bundleName: string, files: string[] }} Конфигурация сборки.
  */
 function parseCliArgs(argv = process.argv.slice(2)) {
-    let bundleName = OUTPUT_CONFIG.bundleName;
-    let onlyCustom = false;
-    const extraFiles = [];
+  let bundleName = OUTPUT_CONFIG.bundleName;
+  let onlyCustom = false;
+  const extraFiles = [];
 
-    for (const arg of argv) {
-        if (arg === '--only') {
-            onlyCustom = true;
-        } else if (arg.startsWith('--out=')) {
-            bundleName = arg.slice(6).trim() || OUTPUT_CONFIG.bundleName;
-        } else if (!arg.startsWith('-')) {
-            extraFiles.push(arg);
-        }
+  for (const arg of argv) {
+    if (arg === '--only') {
+      onlyCustom = true;
+    } else if (arg.startsWith('--out=')) {
+      bundleName = arg.slice(6).trim() || OUTPUT_CONFIG.bundleName;
+    } else if (!arg.startsWith('-')) {
+      extraFiles.push(arg);
     }
+  }
 
-    const base = onlyCustom ? [] : DEFAULT_FILES;
-    const files = [...new Set([...base, ...extraFiles])];
-    return { bundleName, files };
+  const base = onlyCustom ? [] : DEFAULT_FILES;
+  const files = [...new Set([...base, ...extraFiles])];
+  return { bundleName, files };
 }
 
 /**
@@ -53,17 +53,17 @@ function parseCliArgs(argv = process.argv.slice(2)) {
  * @returns {string} Оптимизированный текст.
  */
 function compactContent(filePath, rawContent) {
-    const ext = path.extname(filePath).toLowerCase();
+  const ext = path.extname(filePath).toLowerCase();
 
-    if (ext === '.json') {
-        try {
-            return JSON.stringify(JSON.parse(rawContent));
-        } catch {
-            return rawContent.replace(/^\s+/gm, '');
-        }
+  if (ext === '.json') {
+    try {
+      return JSON.stringify(JSON.parse(rawContent));
+    } catch {
+      return rawContent.replace(/^\s+/gm, '');
     }
+  }
 
-    return rawContent.replace(/\n{3,}/g, '\n\n').trim();
+  return rawContent.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**
@@ -74,29 +74,26 @@ function compactContent(filePath, rawContent) {
  * @returns {string | null} Блок в формате Markdown или null.
  */
 function formatFileSection(rootDir, relPath) {
-    try {
-        const srcPath = path.resolve(rootDir, relPath);
-        if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isFile()) {
-            console.warn(`[aiKit] Пропущен (не найден): ${relPath}`);
-            return null;
-        }
-
-        const cleanPath = relPath.replace(/^\.\//, '').replaceAll('\\', '/');
-        const ext = path.extname(cleanPath).slice(1).toLowerCase() || 'txt';
-        const body = compactContent(
-            cleanPath,
-            fs.readFileSync(srcPath, 'utf8'),
-        );
-
-        if (ext === 'md') {
-            return `### ${cleanPath}\n${body}`;
-        }
-
-        return `### ${cleanPath}\n\`\`\`${ext}\n${body}\n\`\`\``;
-    } catch (error) {
-        console.error(`[aiKit] Ошибка чтения ${relPath}:`, error.message);
-        return null;
+  try {
+    const srcPath = path.resolve(rootDir, relPath);
+    if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isFile()) {
+      console.warn(`[aiKit] Пропущен (не найден): ${relPath}`);
+      return null;
     }
+
+    const cleanPath = relPath.replace(/^\.\//, '').replaceAll('\\', '/');
+    const ext = path.extname(cleanPath).slice(1).toLowerCase() || 'txt';
+    const body = compactContent(cleanPath, fs.readFileSync(srcPath, 'utf8'));
+
+    if (ext === 'md') {
+      return `### ${cleanPath}\n${body}`;
+    }
+
+    return `### ${cleanPath}\n\`\`\`${ext}\n${body}\n\`\`\``;
+  } catch (error) {
+    console.error(`[aiKit] Ошибка чтения ${relPath}:`, error.message);
+    return null;
+  }
 }
 
 /**
@@ -107,39 +104,35 @@ function formatFileSection(rootDir, relPath) {
  * @returns {{ ok: boolean, included: number, total: number }} Итог сборки.
  */
 export function buildAiKit(
-    files = DEFAULT_FILES,
-    bundleName = OUTPUT_CONFIG.bundleName,
+  files = DEFAULT_FILES,
+  bundleName = OUTPUT_CONFIG.bundleName,
 ) {
-    const rootDir = process.cwd();
-    const outDir = path.resolve(rootDir, OUTPUT_CONFIG.dirName);
+  const rootDir = process.cwd();
+  const outDir = path.resolve(rootDir, OUTPUT_CONFIG.dirName);
 
-    try {
-        fs.mkdirSync(outDir, { recursive: true });
-    } catch (error) {
-        console.error(
-            `[aiKit] Ошибка создания папки ${outDir}:`,
-            error.message,
-        );
-        return { ok: false, included: 0, total: files.length };
-    }
+  try {
+    fs.mkdirSync(outDir, { recursive: true });
+  } catch (error) {
+    console.error(`[aiKit] Ошибка создания папки ${outDir}:`, error.message);
+    return { ok: false, included: 0, total: files.length };
+  }
 
-    const sections = files
-        .map((file) => formatFileSection(rootDir, file))
-        .filter(Boolean);
-    const bundlePath = path.join(outDir, bundleName);
+  const sections = files
+    .map((file) => formatFileSection(rootDir, file))
+    .filter(Boolean);
+  const bundlePath = path.join(outDir, bundleName);
 
-    fs.writeFileSync(bundlePath, `${sections.join('\n')}\n`, 'utf8');
-    console.log(
-        `[aiKit] Готово: ${sections.length}/${files.length} файлов -> ${OUTPUT_CONFIG.dirName}/${bundleName}`,
-    );
+  fs.writeFileSync(bundlePath, `${sections.join('\n')}\n`, 'utf8');
+  console.log(
+    `[aiKit] Готово: ${sections.length}/${files.length} файлов -> ${OUTPUT_CONFIG.dirName}/${bundleName}`,
+  );
 
-    return {
-        ok: sections.length === files.length,
-        included: sections.length,
-        total: files.length,
-    };
+  return {
+    ok: sections.length === files.length,
+    included: sections.length,
+    total: files.length,
+  };
 }
 
 const cliOptions = parseCliArgs();
 buildAiKit(cliOptions.files, cliOptions.bundleName);
-

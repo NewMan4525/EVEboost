@@ -1,4 +1,4 @@
-// ./src/backEnd/modules/settingsStorage.js
+// ./src/backEnd/settingsStorage.js
 import path from 'node:path';
 import { fileChecker } from '@/OS/fileChecker.js';
 import { fileDelete } from '@/OS/fileDelete.js';
@@ -8,7 +8,7 @@ import { validateUserSettings } from '@/backEnd/modules/settingsValidator.js';
 import {
   resolveWorkspaceFilePaths,
   writeSettingsFile,
-} from '@/backEnd/modules/workspaceFiles.js';
+} from '@/backEnd/workspaceFiles.js';
 import { EVE_ONLINE } from '@/common/constants/gameConstants.js';
 import { createDefaultSettings } from '@/common/constants/defaultSettings.js';
 import { getWorkDirPath } from '@/common/modules/appState.js';

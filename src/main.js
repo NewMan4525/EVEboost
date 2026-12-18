@@ -10,7 +10,7 @@ import { openMainWindow } from '@/electron/window.js';
 import { showSystemNotification } from '@/electron/notification.js';
 import { LIMITED_MODE_NOTICE } from '@/common/constants/adminConstants.js';
 import { runPrepareScenario } from '@/prepare.js';
-import { cleanupWorkspaceState } from '@/backEnd/modules/workspaceState.js';
+import { cleanupWorkspaceState } from '@/backEnd/workspaceState.js';
 
 let isQuittingCleanupDone = false;
 

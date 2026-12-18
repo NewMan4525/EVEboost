@@ -41,26 +41,25 @@ Split any feature into 4 strict layers (top-down):
 
 - **Isolation & IPC:** Enforce `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. Use `ipcRenderer.invoke` / `ipcMain.handle` only. Never suggest disabling security flags.
 - **Fuses (`RunAsNode: false`, `OnlyLoadAppFromAsar: true`):**
-    - Never spawn child JS scripts via `process.execPath`.
-    - Never write logs/configs/temp files inside app dir or `asar` (use `app.getPath('userData')` or OS `temp` only).
-    - Import assets via ESM (`import icon from '@/assets/...'`) for Webpack `asset/resource` handling.
+  - Never spawn child JS scripts via `process.execPath`.
+  - Never write logs/configs/temp files inside app dir or `asar` (use `app.getPath('userData')` or OS `temp` only).
+  - Import assets via ESM (`import icon from '@/assets/...'`) for Webpack `asset/resource` handling.
 
 ## Conventions & Mandatory Pipeline
 
 - **Syntax:** ESM (`import`/`export`) only; no `require()`. Use `@/...` and `@scripts/...` aliases over deep relative paths.
 - **File Header:** Always start every file with a path comment (e.g., `// ./src/electron/tray.js`).
 - **Incremental Execution (1 File Per Turn):**
-    - Never dump multiple large files in a single response.
-    - **Step 1 (Plan):** For tasks involving > 1 file, file moves, or IPC edits — output ONLY a compact bullet list of files (`path` — 1-line purpose) and wait for user approval (`"ок"` / `"дальше"`).
-    - **Step 2 (Code):** After approval, output **strictly ONE file per message**, moving bottom-up (`constants` → `helpers` → `OS` → `modules` → `orchestrator`). Stop after each file and wait for `"дальше"` before outputting the next one.
+  - Never dump multiple large files in a single response.
+  - **Step 1 (Plan):** For tasks involving > 1 file, file moves, or IPC edits — output ONLY a compact bullet list of files (`path` — 1-line purpose) and wait for user approval (`"ок"` / `"дальше"`).
+  - **Step 2 (Code):** After approval, output **strictly ONE file per message**, moving bottom-up (`constants` → `helpers` → `OS` → `modules` → `orchestrator`). Stop after each file and wait for `"дальше"` before outputting the next one.
 - **Post-Edit Checklist:** Remind briefly at the very end of the final file:
-    1. `npm run lint:fix` (`oxlint` + `oxfmt`)
-    2. `npm run name` (sync file path header comments)
-    3. `npm run tree` (if file structure changed)
+  1. `npm run lint:fix` (`oxlint` + `oxfmt`)
+  2. `npm run name` (sync file path header comments)
+  3. `npm run tree` (if file structure changed)
 
 ## Reuse Existing Code (Strict DRY)
 
 - **Audit Before Writing:** Before creating any helper, validator, or OS/FS utility, inspect existing files in `src/common/`, `src/OS/`, `src/electron/`, and `scripts/` (or provided `aiKit/` snapshot).
 - **No Duplicates:** Reuse existing functions and constants via `@/...` aliases. Never write inline duplicates of existing helpers.
 - **Extend Over Rewrite:** If an existing module covers 80% of the need, extend it cleanly instead of creating a parallel module.
-

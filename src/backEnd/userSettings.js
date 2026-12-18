@@ -1,11 +1,11 @@
-// ./src/backEnd/modules/userSettings.js
+// ./src/backEnd/userSettings.js
 import { fileChecker } from '@/OS/fileChecker.js';
 import {
   buildInitialDefaultSettings,
   readAndValidateSettings,
   saveUserSettings,
-} from '@/backEnd/modules/settingsStorage.js';
-import { resolveWorkspaceFilePaths } from '@/backEnd/modules/workspaceFiles.js';
+} from '@/backEnd/settingsStorage.js';
+import { resolveWorkspaceFilePaths } from '@/backEnd/workspaceFiles.js';
 import { getWorkDirPath } from '@/common/modules/appState.js';
 import { showSystemNotification } from '@/electron/notification.js';
 import { openSettingsAndWait } from '@/electron/window.js';

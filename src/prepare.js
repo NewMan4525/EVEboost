@@ -1,7 +1,7 @@
 // ./src/prepare.js
-import { initWorkspaceState } from '@/backEnd/modules/workspaceState.js';
-import { initUserSettings } from '@/backEnd/modules/userSettings.js';
-import { syncStaticData } from '@/backEnd/modules/sdeSync.js';
+import { initWorkspaceState } from '@/backEnd/workspaceState.js';
+import { initUserSettings } from '@/backEnd/userSettings.js';
+import { syncStaticData } from '@/backEnd/sdeSync.js';
 import { getSdeIsAvailable } from '@/common/modules/appState.js';
 import { setOnSettingsApplied } from '@/electron/ipc.js';
 
